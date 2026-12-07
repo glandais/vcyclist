@@ -127,7 +127,7 @@ The CLI is an application, not a library, so it is **not** on Maven Central: dow
 The WASI module is built from source (below) rather than published to a registry.
 
 **Requirements**: Java 21+ for the JVM and CLI; Node ≥ 18 (22+ recommended) or Bun for JavaScript;
-a WASI runtime with the `function-references`, `gc` and `exceptions` proposals — wasmtime 46+ is
+a WASI runtime with the `function-references`, `gc` and `exceptions` proposals — wasmtime 49+ is
 known good.
 
 ## Quick start

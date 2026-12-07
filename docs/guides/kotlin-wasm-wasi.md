@@ -7,6 +7,8 @@ Python via **wasmtime-py**. Remplace les hypothèses de l'ancienne fiche
 `w01-wasmwasi-numeric-facade.md` (écrite avant la suppression de wasmJs et avant le support
 wasmtime de KGP), supprimée depuis.
 
+Les mesures du POC sont laissées telles quelles ; l'état sous **Kotlin 2.5.0** est au §9.
+
 Ce document est une **note d'ingénierie** : ce qui a été mesuré et pourquoi. La suite de travaux
 qu'il alimente est [`PLAN-WASM-WASI.md`](../archive/plans/PLAN-WASM-WASI.md).
 
@@ -34,7 +36,7 @@ wasmWasi {
 - `wasmtime()` accepte un bloc de configuration ; l'unique réglage est
   `wasmtimeRunArgs: ListProperty<String>` (arguments CLI supplémentaires).
 - **Tâches créées** : `wasmWasiWasmtimeTest` (exécute `commonTest` dans wasmtime),
-  `kotlinWasmWasmtimeSetup` (télécharge wasmtime dans `~/.gradle/wasmtime/`, v46.0.1 constaté —
+  `kotlinWasmWasmtimeSetup` (télécharge wasmtime dans `~/.gradle/wasmtime/`, v49.0.1 avec Kotlin 2.5.0 —
   rien à installer, ni en local ni en CI ; prévoir juste le cache de ce dossier).
 - KGP lance wasmtime avec `-W function-references,gc,exceptions` : ce sont les trois proposals
   Wasm dont tout runtime hôte aura besoin (§6). Kotlin 2.4 émet le *nouveau* exception handling
@@ -42,14 +44,9 @@ wasmWasi {
 - `wasmWasiWasmtimeTest` est un `KotlinJsTest` : les blocs existants
   `tasks.withType<KotlinJsTest>` (propagation `INTEGRATION`, timeouts…) s'y appliquent sans
   modification.
-- **Rugosité de KGP, toujours présente en `2.4.20-RC2`** : KGP logue `⚠️ JS Environment Not
-  Selected` même quand `wasmtime()` est choisi — le check ne connaît que `nodejs()`. Avertissement
-  inoffensif *aujourd'hui*, mais son texte annonce « Not choosing any of them will be an error in
-  the future releases » : c'est donc un point de rupture potentiel, pas seulement du bruit. Ne pas
-  le faire taire en ajoutant `nodejs()`, qui créerait des tâches de test Node inutiles pour un
-  module vérifié sous wasmtime. À re-vérifier en 2.4.20 final (tâche w08, étape 3).
-  Re-vérifié le 2026-08-31 sur `2.4.20-RC2` : identique, et wasmtime provisionné toujours en
-  **v46.0.1**.
+- **Avertissement `⚠️ JS Environment Not Selected` : disparu en 2.5.0.** Jusqu'à 2.4.21, KGP le
+  loguait même avec `wasmtime()`, en annonçant une future erreur. Vérifié le 2026-12-07 sur les
+  mêmes sources : présent en 2.4.21, absent en 2.5.0. Aucun `nodejs()` à ajouter.
 
 ## 2. Compatibilité des dépendances et `expect`/`actual`
 
@@ -112,11 +109,13 @@ kotlin {
 }
 ```
 
-## 4. Réserve : publier avec un compilateur Beta
+## 4. Stabilité : ce que 2.5.0 garantit, et ce qu'il ne garantit pas
 
-2.4.20-Beta2 garde le format de métadonnées 2.4, donc les consommateurs 2.4.x restent
-compatibles (y compris pour les artefacts JVM/JS, eux aussi recompilés par la Beta). Préférer
-néanmoins attendre 2.4.20 final avant une release Maven Central réelle.
+Kotlin/Wasm est **Stable** depuis 2.5.0 : la réserve de ce document sur la publication avec un
+compilateur Beta n'a plus d'objet. Mais les [notes de version](https://kotlinlang.org/docs/whatsnew25.html)
+excluent explicitement de cette stabilité `@WasmImport` / `@WasmExport` et le Component Model. Or
+toute l'ABI du §6 repose sur ces deux annotations : à chaque montée de Kotlin, rejouer
+`./tools/wasi/run-all.sh`.
 
 ## 5. Module `.wasm` autonome : formes possibles
 
@@ -261,7 +260,7 @@ Pièges rencontrés :
   alors qu'elles existent — les assigner directement.
 - `caller.get("memory")` + `mem.read/write(caller, …)` : le `Caller` sert de contexte de store
   pendant un callback.
-- Choisir la version wasmtime-py ≥ celle que KGP utilise (46) — les proposals GC/exnref sont
+- Choisir la version wasmtime-py ≥ celle que KGP utilise (49 avec Kotlin 2.5.0) — les proposals GC/exnref sont
   récents.
 
 ## 8. Récapitulatif des choix validés et points ouverts
@@ -280,7 +279,31 @@ Ouvert (hors POC) :
 - Sort des 7 tests WebP sur wasmWasi : décodeur VP8L pur Kotlin ou gating par cible.
 - Attacher le `.wasm` autonome à la publication Maven (classifier custom) si on veut le
   distribuer tel quel.
-- Attendre 2.4.20 final pour publier ; re-vérifier alors l'avertissement « JS Environment Not
-  Selected » et l'absence de `_initialize`. `2.4.20-RC2` (26/08/2026) n'est **pas** cette version
-  finale : ses cinq correctifs ne touchent ni wasmWasi ni le JS du projet, et le `.wasm` produit
-  est **identique au byte** à celui de la RC (550 889 o, sha256 `a180ae70…79cb1657`).
+
+## 9. Kotlin 2.5.0 : ce qui a été mesuré (2026-12-07)
+
+Mêmes sources, `:engine:wasmModule`, Kotlin 2.4.21 puis 2.5.0 :
+
+| | 2.4.21 | 2.5.0 |
+|---|---|---|
+| Taille du `.wasm` | 629 756 o | **808 082 o** (+28 %) |
+| Fonctions | 1 677 | 2 235 |
+| Exports hors `vc*` | `memory` | `memory`, `cabi_realloc` |
+| Imports | 7 | les 7 mêmes |
+| `vcEnhance` sur `stelvio.gpx` (médiane de 8, wasmtime-py 49.0.0) | 0,265 s | **0,152 s** |
+
+- **Plus gros, alors que JetBrains annonce une baisse moyenne de 3 à 4 %.** Le moteur de regex de
+  la stdlib (`kotlin.text.regex`) figure maintenant dans le binaire, alors qu'il était éliminé en
+  2.4.21. La cause n'est pas établie. Il reste 191 918 o sous le plafond de `checkWasmModuleSize`.
+- **Plus rapide**, à résultats identiques (points, distance, durée). Une seule trace et une seule
+  machine : un ordre de grandeur, pas un benchmark.
+- **`cabi_realloc` est exporté d'office** par la stdlib `wasm-wasi` (KT-88027). L'hôte n'a pas à
+  l'appeler : l'ABI du §6 ne change pas. Un module qui déclarait le sien
+  (`tools/wasi-component/spike-guest`, resté en 2.4.20-Beta2) est à revoir avant d'être monté.
+- **Toujours ni `_start` ni `_initialize`** : la section `start` initialise le module.
+- **Toujours pas de composant** : KGP produit un module core WASI Preview 1. Le
+  [sample officiel](https://github.com/Kotlin/sample-wasi-http-kotlin) en 2.5.0 passe encore par un
+  fork de `wit-bindgen` compilé à la main, puis par `wasm-tools component new`, et se présente comme
+  un prototype. La condition de réouverture du
+  [plan Component Model](../archive/plans/wasm-wasi-component-model.md) (§8) n'est pas remplie.
+- Comme en §2, la montée n'a cassé que `kotlin-js-store/yarn.lock`.
