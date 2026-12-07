@@ -77,15 +77,17 @@ copying from here: it wraps every export in a Python method, and CI keeps it hon
 ## 2. Module shape
 
 - **WASI Preview 1 core module**, not a component. There is no WIT, no Component Model — Kotlin
-  does not emit one. A `wit-component` wrapper on the host side is possible and out of scope.
+  does not emit one, 2.5.0 included. A `wit-component` wrapper on the host side is possible and out of scope.
 - **Reactor, not command.** The module has no `main`, so the Wasm `start` section runs the
   global initialisers at instantiation. There is **no `_start` and no `_initialize` to call**:
   instantiate, then call exports.
 - **`memory` is exported.** The host reads and writes it during the callbacks of §4.
-- **Required proposals**: `function-references`, `gc`, `exceptions`. Kotlin 2.4 emits the *new*
+- **`cabi_realloc` is exported too, and is not part of this ABI.** Kotlin's standard library adds it
+  since 2.5.0 for component tooling. Do not call it.
+- **Required proposals**: `function-references`, `gc`, `exceptions`. Kotlin emits the *new*
   exception handling (`exnref`). A runtime without them rejects the module while parsing, not at
   instantiation — if you see "unsupported proposal", the runtime is too old rather than the
-  module wrong. wasmtime 46+ is known good (that is what the build itself uses).
+  module wrong. wasmtime 49+ is known good (49.0.1 is what the build itself uses).
 - **Single-threaded.** No `wasi-threads`, no shared memory. One instance serves one caller at a
   time.
 

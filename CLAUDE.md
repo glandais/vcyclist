@@ -322,8 +322,8 @@ Never compare `Double` with `==`.
 
 ## Tools
 
-`gradle/libs.versions.toml` is the source of truth for versions. Notable: Gradle 9.8.0 (wrapper),
-Kotlin 2.4.20 (the line where wasmtime support landed in KGP), kotlinx-coroutines, xmlutil,
+`gradle/libs.versions.toml` is the source of truth for versions. Notable: Gradle 9.9.3 (wrapper),
+Kotlin 2.5.0 (Kotlin/Wasm is Stable, `@WasmExport`/`@WasmImport` are not), kotlinx-coroutines, xmlutil,
 TwelveMonkeys imageio-webp (JVM) / `@jsquash/webp` (JS), ktlint, picocli (`:cli`),
 fit-kotlin-sdk (`:fit`), Ktor 3.6.0 + kotlinx-serialization + logback (`:api` only).
 
