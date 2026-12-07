@@ -1,5 +1,5 @@
 [versions]
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 coroutines = "1.11.0"
 kotlinx-browser = "0.6.1"
 xmlutil = "1.0.2.1"
