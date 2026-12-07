@@ -57,6 +57,11 @@ updates:
       include: "scope"
     labels:
       - "dependencies"
+    ignore:
+      # TS 7.0 has no programmatic API: typescript-eslint and vue-tsc both refuse to start on it.
+      # They target 7.1, so let that one through.
+      - dependency-name: "typescript"
+        versions: ["7.0.x"]
     groups:
       minor-and-patch:
         update-types:
