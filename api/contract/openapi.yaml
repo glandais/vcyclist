@@ -1640,9 +1640,7 @@ components:
           - integer
           - "null"
     Bounds:
-      type:
-      - object
-      - "null"
+      type: object
       title: Bounds
       required:
       - minLatitude
@@ -1702,7 +1700,9 @@ components:
         reportedElevationLoss:
           type: number
         bounds:
-          $ref: "#/components/schemas/Bounds"
+          oneOf:
+          - $ref: "#/components/schemas/Bounds"
+          - type: "null"
     Point:
       type: object
       title: Point
@@ -1788,9 +1788,7 @@ components:
           items:
             type: string
     EnhanceOptions:
-      type:
-      - object
-      - "null"
+      type: object
       title: EnhanceOptions
       properties:
         fixElevation:
@@ -1942,9 +1940,7 @@ components:
           description: 'DEM source, one of `GET /api/v1/catalog` `elevationSources`.
             Absent or null: the default published by `GET /api/v1/defaults`.'
     Cyclist:
-      type:
-      - object
-      - "null"
+      type: object
       title: Cyclist
       properties:
         massKg:
@@ -1991,9 +1987,7 @@ components:
             case-insensitive. The preset is the last word: it overrides `maxLeanAngleDeg`
             and `maxBrakeG` (a warning says so). Absent: none.'
     Bike:
-      type:
-      - object
-      - "null"
+      type: object
       title: Bike
       properties:
         crr:
@@ -2033,9 +2027,7 @@ components:
           description: 'Lean angle past which the rider stops pedalling, degrees.
             Absent or null: the default published by `GET /api/v1/defaults`.'
     Wind:
-      type:
-      - object
-      - "null"
+      type: object
       title: Wind
       properties:
         windSpeed:
@@ -2050,9 +2042,7 @@ components:
           description: 'Direction the wind blows TOWARD, degrees clockwise from north
             — the convention of `dominantHeadwindAzimuth`. Absent or null: 0.'
     PowerProvider:
-      type:
-      - object
-      - "null"
+      type: object
       title: PowerProvider
       properties:
         type:
@@ -2099,9 +2089,7 @@ components:
           description: 'Maximum power change rate, W/s; 0 disables. Absent or null:
             the default published by `GET /api/v1/defaults`.'
     GpxWriteOptions:
-      type:
-      - object
-      - "null"
+      type: object
       title: GpxWriteOptions
       properties:
         writeExtensions:
@@ -2148,9 +2136,7 @@ components:
           description: 'Copy the input document''s `<wpt>` waypoints. Absent or null:
             the default published by `GET /api/v1/defaults`.'
     CsvOptions:
-      type:
-      - object
-      - "null"
+      type: object
       title: CsvOptions
       properties:
         separator:
@@ -2186,9 +2172,7 @@ components:
           items:
             type: string
     JsonOptions:
-      type:
-      - object
-      - "null"
+      type: object
       title: JsonOptions
       properties:
         pretty:
@@ -2218,9 +2202,7 @@ components:
           items:
             type: string
     FitOptions:
-      type:
-      - object
-      - "null"
+      type: object
       title: FitOptions
       properties:
         name:
@@ -2242,19 +2224,25 @@ components:
           description: 'Clock shift between two consecutive paths, milliseconds, >=
             0. Absent or null: the default published by `GET /api/v1/defaults`.'
     Output:
-      type:
-      - object
-      - "null"
+      type: object
       title: Output
       properties:
         gpx:
-          $ref: "#/components/schemas/GpxWriteOptions"
+          oneOf:
+          - $ref: "#/components/schemas/GpxWriteOptions"
+          - type: "null"
         csv:
-          $ref: "#/components/schemas/CsvOptions"
+          oneOf:
+          - $ref: "#/components/schemas/CsvOptions"
+          - type: "null"
         json:
-          $ref: "#/components/schemas/JsonOptions"
+          oneOf:
+          - $ref: "#/components/schemas/JsonOptions"
+          - type: "null"
         fit:
-          $ref: "#/components/schemas/FitOptions"
+          oneOf:
+          - $ref: "#/components/schemas/FitOptions"
+          - type: "null"
     EnhanceRequest:
       type: object
       title: EnhanceRequest
@@ -2263,15 +2251,25 @@ components:
         format.'
       properties:
         options:
-          $ref: "#/components/schemas/EnhanceOptions"
+          oneOf:
+          - $ref: "#/components/schemas/EnhanceOptions"
+          - type: "null"
         cyclist:
-          $ref: "#/components/schemas/Cyclist"
+          oneOf:
+          - $ref: "#/components/schemas/Cyclist"
+          - type: "null"
         bike:
-          $ref: "#/components/schemas/Bike"
+          oneOf:
+          - $ref: "#/components/schemas/Bike"
+          - type: "null"
         wind:
-          $ref: "#/components/schemas/Wind"
+          oneOf:
+          - $ref: "#/components/schemas/Wind"
+          - type: "null"
         power:
-          $ref: "#/components/schemas/PowerProvider"
+          oneOf:
+          - $ref: "#/components/schemas/PowerProvider"
+          - type: "null"
         roadWidthOverrideM:
           type:
           - number
@@ -2280,11 +2278,11 @@ components:
             — like the CLI''s `--road-width`, it beats the GPX''s own widths and the
             OSM inference. Absent or null: the GPX''s widths.'
         output:
-          $ref: "#/components/schemas/Output"
+          oneOf:
+          - $ref: "#/components/schemas/Output"
+          - type: "null"
     TerrainProvenance:
-      type:
-      - object
-      - "null"
+      type: object
       title: TerrainProvenance
       description: Where the terrain was read from, in km per origin; null without
         a DEM correction.
@@ -2365,7 +2363,9 @@ components:
           items:
             type: string
         terrain:
-          $ref: "#/components/schemas/TerrainProvenance"
+          oneOf:
+          - $ref: "#/components/schemas/TerrainProvenance"
+          - type: "null"
     TrackResult:
       type: object
       title: TrackResult
@@ -2407,9 +2407,7 @@ components:
           items:
             type: string
     ClimbOptions:
-      type:
-      - object
-      - "null"
+      type: object
       title: ClimbOptions
       properties:
         minMinClimbElevationM:
@@ -2455,9 +2453,7 @@ components:
           description: 'Bound on the points the O(n²) search looks at, at least 2.
             Absent or null: the default published by `GET /api/v1/defaults`.'
     SmoothingOptions:
-      type:
-      - object
-      - "null"
+      type: object
       title: SmoothingOptions
       properties:
         enabled:
@@ -2473,9 +2469,7 @@ components:
           description: 'Smoothing window, metres. Absent or null: the default published
             by `GET /api/v1/defaults`.'
     FilterOptions:
-      type:
-      - object
-      - "null"
+      type: object
       title: FilterOptions
       properties:
         enabled:
@@ -2514,9 +2508,13 @@ components:
         interpolation:
           type: boolean
         smoothingOptions:
-          $ref: "#/components/schemas/SmoothingOptions"
+          oneOf:
+          - $ref: "#/components/schemas/SmoothingOptions"
+          - type: "null"
         filterOptions:
-          $ref: "#/components/schemas/FilterOptions"
+          oneOf:
+          - $ref: "#/components/schemas/FilterOptions"
+          - type: "null"
     MapDefaults:
       type: object
       title: MapDefaults
@@ -2566,23 +2564,41 @@ components:
       - limits
       properties:
         enhance:
-          $ref: "#/components/schemas/EnhanceOptions"
+          oneOf:
+          - $ref: "#/components/schemas/EnhanceOptions"
+          - type: "null"
         cyclist:
-          $ref: "#/components/schemas/Cyclist"
+          oneOf:
+          - $ref: "#/components/schemas/Cyclist"
+          - type: "null"
         bike:
-          $ref: "#/components/schemas/Bike"
+          oneOf:
+          - $ref: "#/components/schemas/Bike"
+          - type: "null"
         power:
-          $ref: "#/components/schemas/PowerProvider"
+          oneOf:
+          - $ref: "#/components/schemas/PowerProvider"
+          - type: "null"
         csv:
-          $ref: "#/components/schemas/CsvOptions"
+          oneOf:
+          - $ref: "#/components/schemas/CsvOptions"
+          - type: "null"
         json:
-          $ref: "#/components/schemas/JsonOptions"
+          oneOf:
+          - $ref: "#/components/schemas/JsonOptions"
+          - type: "null"
         gpx:
-          $ref: "#/components/schemas/GpxWriteOptions"
+          oneOf:
+          - $ref: "#/components/schemas/GpxWriteOptions"
+          - type: "null"
         fit:
-          $ref: "#/components/schemas/FitOptions"
+          oneOf:
+          - $ref: "#/components/schemas/FitOptions"
+          - type: "null"
         climb:
-          $ref: "#/components/schemas/ClimbOptions"
+          oneOf:
+          - $ref: "#/components/schemas/ClimbOptions"
+          - type: "null"
         elevation:
           $ref: "#/components/schemas/ElevationDefaults"
         map:
@@ -2595,14 +2611,18 @@ components:
       description: The writer settings of the chosen format.
       properties:
         output:
-          $ref: "#/components/schemas/Output"
+          oneOf:
+          - $ref: "#/components/schemas/Output"
+          - type: "null"
     ClimbRequest:
       type: object
       title: ClimbRequest
       description: The detector options.
       properties:
         options:
-          $ref: "#/components/schemas/ClimbOptions"
+          oneOf:
+          - $ref: "#/components/schemas/ClimbOptions"
+          - type: "null"
     ClimbPart:
       type: object
       title: ClimbPart
@@ -2702,7 +2722,9 @@ components:
       description: The racing-line options, within the pipeline options object.
       properties:
         options:
-          $ref: "#/components/schemas/EnhanceOptions"
+          oneOf:
+          - $ref: "#/components/schemas/EnhanceOptions"
+          - type: "null"
     Corner:
       type: object
       title: Corner
@@ -2738,9 +2760,7 @@ components:
         lengthM:
           type: number
     RacingLineReport:
-      type:
-      - object
-      - "null"
+      type: object
       title: RacingLineReport
       required:
       - size
@@ -2823,7 +2843,9 @@ components:
         tracks:
           type: array
           items:
-            $ref: "#/components/schemas/RacingLineReport"
+            oneOf:
+            - $ref: "#/components/schemas/RacingLineReport"
+            - type: "null"
         warnings:
           type: array
           items:
@@ -3039,9 +3061,13 @@ components:
           description: 'Bilinear interpolation rather than nearest sample. Absent
             or null: the default published by `GET /api/v1/defaults`.'
         smoothingOptions:
-          $ref: "#/components/schemas/SmoothingOptions"
+          oneOf:
+          - $ref: "#/components/schemas/SmoothingOptions"
+          - type: "null"
         filterOptions:
-          $ref: "#/components/schemas/FilterOptions"
+          oneOf:
+          - $ref: "#/components/schemas/FilterOptions"
+          - type: "null"
     TileMapRequest:
       type: object
       title: TileMapRequest
