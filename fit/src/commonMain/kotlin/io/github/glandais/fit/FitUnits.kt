@@ -27,6 +27,14 @@ object FitUnits {
     /** Seconds between the Unix epoch and the FIT epoch. */
     const val FIT_EPOCH_OFFSET_S: Long = FIT_EPOCH_OFFSET_MS / 1000L
 
+    /**
+     * The lowest FIT `date_time` that is a date, as Unix epoch milliseconds: `0x10000000` seconds
+     * after the FIT epoch, 1998-07-03T21:24:16Z. Below it the specification reads the value as a
+     * *system* time (seconds since the device was switched on), and a decoder hands such a record
+     * back with no timestamp at all.
+     */
+    const val MIN_DATE_TIME_MS: Long = FIT_EPOCH_OFFSET_MS + 0x10000000L * 1000L
+
     /** Semicircles per degree: `2^31 / 180`. */
     const val SEMICIRCLES_PER_DEGREE: Double = 2147483648.0 / 180.0
 
