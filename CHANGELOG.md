@@ -1,3 +1,9 @@
+# [6.16.0](https://github.com/glandais/vcyclist/compare/v6.15.0...v6.16.0) (2026-12-21)
+
+### Features
+
+* **fit:** withCourseClock gives a clockless path a course clock ([6303db0](https://github.com/glandais/vcyclist/commit/6303db0c0286890dcce5e138de20450c0015db5a))
+
 # [6.15.0](https://github.com/glandais/vcyclist/compare/v6.14.0...v6.15.0) (2026-11-17)
 
 
