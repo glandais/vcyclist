@@ -10,6 +10,8 @@ import io.github.glandais.engine.physics.WindProviderConstant
 import io.github.glandais.engine.physics.WindProviderNone
 import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -17,10 +19,13 @@ import kotlin.test.assertTrue
 /**
  * Task g31: [dominantHeadwindAzimuthDeg], the form the physics engine can consume.
  *
- * The conversion this function performs is one `+ 180°`, and getting it backwards would hand the
- * caller a perfect **tailwind** while they asked for the worst case — a mistake no type can catch
- * and no unit test on angles would notice either, since both answers look equally plausible. So
- * the load-bearing test here runs the simulation and checks the ride actually gets slower.
+ * Getting the convention backwards would hand the caller a perfect **tailwind** while they asked
+ * for the worst case — a mistake no type can catch and no unit test on angles would notice either,
+ * since both answers look equally plausible. So the load-bearing tests here run the simulation and
+ * check the ride actually gets slower.
+ *
+ * They run it on **eight headings** (cases 08 and 09). Cases 06 and 07 only ride north, where a
+ * compass mirrored east-west gives the right answer: that is how such a compass shipped (AB01).
  */
 class PathWindAzimuthTest {
     /** A straight ~4 km line of 40 points, due north from (45°, 6°). */
@@ -154,4 +159,75 @@ class PathWindAzimuthTest {
 
             assertTrue(rideWith(best) > rideWith(worst), "the opposite wind must help, or case 06 means nothing")
         }
+
+    /** A straight, flat ~4 km line of 40 points from (45°, 6°), on a compass heading in degrees. */
+    private fun straightPath(headingDeg: Double): Path {
+        val lat0 = 45.0 * MathConstants.DEG_TO_RAD
+        val heading = headingDeg * MathConstants.DEG_TO_RAD
+        val stepRad = 0.001 * MathConstants.DEG_TO_RAD
+        val p = Path(40)
+        for (i in 0 until 40) {
+            p.setLatitude(i, lat0 + i * stepRad * cos(heading))
+            p.setLongitude(i, 6.0 * MathConstants.DEG_TO_RAD + i * stepRad * sin(heading) / cos(lat0))
+            p.setElevation(i, 200.0)
+            p.setTime(i, i * 1000.0)
+        }
+        p.computeDerivedData()
+        return p
+    }
+
+    /** Simulated duration in seconds; `null` is no wind, otherwise 5 m/s blowing toward the azimuth. */
+    private suspend fun durationS(
+        path: Path,
+        windTowardDeg: Double?,
+    ): Double {
+        val wind =
+            if (windTowardDeg == null) {
+                WindProviderNone
+            } else {
+                WindProviderConstant(Wind(speedMS = 5.0, directionRad = windTowardDeg * MathConstants.DEG_TO_RAD))
+            }
+        val result =
+            Enhancer.enhanceCourse(
+                CoursePhysics(course = Course(path = path.copy()), windProvider = wind),
+                EnhanceOptions.DEFAULT.copy(fixElevation = false),
+            )
+        return result.durationMs / 1000.0
+    }
+
+    @Test
+    fun `case 08 — a wind blowing toward the heading helps, on every heading`() =
+        runTest {
+            for (heading in HEADINGS) {
+                val path = straightPath(heading)
+                val calm = durationS(path, null)
+                val tail = durationS(path, heading)
+                val head = durationS(path, (heading + 180.0).mod(360.0))
+                val fromLeft = durationS(path, (heading + 90.0).mod(360.0))
+                val fromRight = durationS(path, (heading + 270.0).mod(360.0))
+
+                assertTrue(tail < calm * 0.9, "heading $heading°: tailwind $tail s vs calm $calm s")
+                assertTrue(head > calm * 1.1, "heading $heading°: headwind $head s vs calm $calm s")
+                assertTrue(fromLeft > tail && fromLeft < head, "heading $heading°: crosswind $fromLeft s")
+                assertEquals(1.0, fromLeft / fromRight, 0.005, "heading $heading°: a crosswind has no side")
+            }
+        }
+
+    @Test
+    fun `case 09 — the wind it names costs the same on every heading`() =
+        runTest {
+            val north = straightPath(0.0)
+            val reference = durationS(north, north.dominantHeadwindAzimuthDeg())
+            for (heading in HEADINGS) {
+                val path = straightPath(heading)
+                val worst = path.dominantHeadwindAzimuthDeg()
+
+                assertAzimuthEquals(heading + 180.0, worst)
+                assertEquals(1.0, durationS(path, worst) / reference, 0.005, "heading $heading°")
+            }
+        }
+
+    private companion object {
+        val HEADINGS = List(8) { it * 45.0 }
+    }
 }

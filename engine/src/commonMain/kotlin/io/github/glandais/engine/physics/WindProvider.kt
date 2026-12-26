@@ -7,7 +7,8 @@ import io.github.glandais.engine.path.Path
  * Wind conditions at a point.
  *
  * @param speedMS wind speed in m/s
- * @param directionRad direction in radians (0 = North, π/2 = East, π = South, 3π/2 = West)
+ * @param directionRad compass azimuth the wind blows **toward**, in radians (0 = North, π/2 = East,
+ *   π = South, 3π/2 = West) — the opposite of the meteorological "from"
  */
 data class Wind(
     val speedMS: Double,

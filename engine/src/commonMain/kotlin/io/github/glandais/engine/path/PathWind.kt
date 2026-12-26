@@ -114,19 +114,16 @@ private const val DEGENERATE_EPSILON = 1e-12
  * `Wind(speedMS, directionRad)`** — convert with `MathConstants.DEG_TO_RAD` and nothing else
  * (task g31).
  *
- * ## The convention, established by experiment
+ * ## The convention
  *
- * `AeroPowerProvider`'s KDoc calls `Wind.directionRad` meteorological — the direction the wind
- * blows *from*. It behaves as the opposite: the direction the wind blows **toward**, `0` = north.
- * The reason is `Path.computeBearing`, which returns `atan2(-dy, dx)` over a north-positive `y`,
- * so a northbound rider has a bearing of `-π/2` rather than `+π/2`. That sign is load-bearing
- * throughout the physics; it flips the meaning of the wind angle downstream.
+ * `Wind.directionRad` names the direction the wind blows **toward**, `0` = north, clockwise — not
+ * the meteorological "from". So this function returns the azimuth of [dominantHeadwindDirection] as
+ * is, with no 180° flip.
  *
- * So this function returns the azimuth of [dominantHeadwindDirection] as is, with no 180° flip.
- * That is not deduced from reading the code — the first version of this function *did* flip it,
- * and the simulated ride came out 50 % **faster**. `PathWindAzimuthTest` runs the simulation both
- * ways round and asserts the answer slows the ride down while its opposite speeds it up, because
- * nothing in the types can catch this and both answers look equally plausible on paper.
+ * Nothing in the types can catch a mistake here and both answers look equally plausible on paper:
+ * the first version of this function flipped the azimuth, and the engine itself mirrored east and
+ * west until 6.16.0. `PathWindAzimuthTest` therefore simulates eight headings, and asserts that the
+ * answer costs the same on each while its opposite speeds the ride up.
  *
  * @return `NaN` when [dominantHeadwindDirection] has no answer: fewer than 4 points, or a course
  *   whose mean direction cancels out. `NaN` rather than `null` because a `Double?` crosses to
@@ -139,6 +136,6 @@ fun Path.dominantHeadwindAzimuthDeg(): Double = listOf(this).dominantHeadwindAzi
 fun List<Path>.dominantHeadwindAzimuthDeg(): Double {
     val direction = dominantHeadwindDirection() ?: return Double.NaN
     // atan2(x, y): x is east, y is north — a compass azimuth of where the wind goes, which is what
-    // `Wind.directionRad` turns out to mean. See the KDoc above before "fixing" this by 180°.
+    // `Wind.directionRad` means. See the KDoc above before "fixing" this by 180°.
     return (atan2(direction.x, direction.y) * MathConstants.RAD_TO_DEG).mod(360.0)
 }

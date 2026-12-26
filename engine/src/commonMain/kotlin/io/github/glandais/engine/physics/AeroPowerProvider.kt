@@ -20,18 +20,15 @@ import kotlin.math.sqrt
  * - Always : `aeroCoef`, `pAero`.
  * - With wind : also `windSpeed`, `windDirection`, `windBearing`, `windAlpha`.
  *
- * Note : [Wind.directionRad] is written as if it were the meteorological convention (0 = North,
- * π/2 = East, i.e. where the wind comes *from*), and the conversion below reads
- * `windBearing = π/2 − wind.directionRad` accordingly. **In effect it is the opposite**: a wind
- * declared at `0` acts as a tailwind for a rider heading north, so the angle behaves as the
- * direction the wind blows *toward*.
+ * Convention : [Wind.directionRad] is the compass azimuth the wind blows **toward** (0 = North,
+ * π/2 = East, clockwise). `Path.computeBearing` returns `atan2(-dy, dx)`, which is that same compass
+ * azimuth minus `π/2` : east `0`, south `π/2`, north `-π/2`, clockwise too. `windBearing` is where
+ * the wind comes *from* in the bearing frame, `directionRad + π − π/2`, so `windAlpha` is `0` in a
+ * pure headwind.
  *
- * The cause is `Path.computeBearing`, which returns `atan2(-dy, dx)` over a north-positive `y`:
- * a northbound rider gets `-π/2` instead of `+π/2`, and that sign flips the meaning of `alpha`
- * here. That sign is load-bearing throughout the physics and is **not** to be "fixed" without
- * re-measuring the whole parity suite. Task g31 established the effective convention by
- * simulation — see
- * `PathWindAzimuthTest` — rather than by reading this comment, which was misleading.
+ * Both angles must turn the same way. Until 6.16.0 the conversion was `π/2 − directionRad`, which
+ * turns the other way : right for a rider heading north or south, a mirrored compass on any other
+ * heading (audit AB01). `PathWindAzimuthTest` simulates eight headings because of it.
  */
 object AeroPowerProvider : PowerProvider {
     private const val MU = 1.2
@@ -69,8 +66,8 @@ object AeroPowerProvider : PowerProvider {
         path.setWindSpeed(i, wind.speedMS)
         path.setWindDirection(i, wind.directionRad)
 
-        // Wind direction (N=0, E=π/2) → bearing convention (E=0, N=π/2).
-        val windDirectionAsBearing = PI / 2.0 - wind.directionRad
+        // Azimuth the wind blows toward (N=0, E=π/2) → where it comes from, as a bearing (E=0, S=π/2).
+        val windDirectionAsBearing = wind.directionRad + PI / 2.0
         path.setWindBearing(i, windDirectionAsBearing)
 
         // Angle between wind and cyclist direction.

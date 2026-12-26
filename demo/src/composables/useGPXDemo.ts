@@ -116,9 +116,11 @@ export function useGPXDemo(config: Ref<Config>): UseGPXDemoReturn {
         }
     };
 
+    // The Wind tab says where the wind comes from, like a weather report; the engine takes the
+    // direction it blows toward.
     const buildWindDto = (): WindDto => ({
         windSpeed: config.value.wind.windSpeed,
-        windDirection: config.value.wind.windDirection,
+        windDirection: (config.value.wind.windDirection + 180) % 360,
     });
 
     // Cyclist and bike are spelled out field by field rather than passed straight from the config,

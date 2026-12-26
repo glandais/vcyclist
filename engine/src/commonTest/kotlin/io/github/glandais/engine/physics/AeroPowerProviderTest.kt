@@ -60,13 +60,11 @@ class AeroPowerProviderTest {
 
     @Test
     fun tailwind_reduces_resistance_magnitude_vs_no_wind() {
-        // In the Isvan formula, `alpha` is the angle between the cyclist's bearing and the
-        // wind's direction-as-bearing. `alpha = π` ⇒ wind is blowing against the cyclist's
-        // motion vector in absolute terms — equivalent to the cyclist gaining a TAILWIND in
-        // their own reference frame (relative wind magnitude < cyclist speed).
+        // In the Isvan formula, `alpha` is the angle between the cyclist's bearing and the bearing
+        // the wind comes from. `alpha = π` ⇒ it comes from behind : a TAILWIND.
         //
-        // Bearing=0 (East), wind.directionRad = 3π/2 (West in meteo conv).
-        // windDirAsBearing = π/2 − 3π/2 = −π. alpha = −π − 0 = −π. cos(alpha) = −1.
+        // Bearing=0 (East), wind.directionRad = π/2 (blowing toward the east).
+        // windDirAsBearing = π/2 + π/2 = π. alpha = π − 0 = π. cos(alpha) = −1.
         // l1 = 10 + 5·(−1) = 5 → less apparent wind → less drag.
         val (cpNo, pathNo) = buildCp(speed = 10.0)
         val noWindP = AeroPowerProvider.powerAt(cpNo, pathNo, 0)
@@ -75,7 +73,7 @@ class AeroPowerProviderTest {
             buildCp(
                 speed = 10.0,
                 bearing = 0.0,
-                wind = Wind(speedMS = 5.0, directionRad = 3.0 * PI / 2.0),
+                wind = Wind(speedMS = 5.0, directionRad = PI / 2.0),
             )
         val tail = AeroPowerProvider.powerAt(cpTail, pTail, 0)
         assertTrue(
@@ -86,17 +84,17 @@ class AeroPowerProviderTest {
 
     @Test
     fun headwind_increases_resistance_magnitude_vs_no_wind() {
-        // alpha = 0 ⇒ wind blows in the cyclist's heading direction in absolute terms — the
-        // cyclist runs INTO the wind ⇒ apparent wind = cyclist speed + wind speed (head wind).
+        // cos(alpha) = 1 ⇒ the wind comes from straight ahead ⇒ apparent wind = cyclist speed +
+        // wind speed (head wind).
         //
-        // Bearing=0 (East), wind.directionRad = π/2 (East in meteo conv) ⇒
-        // windDirAsBearing = 0, alpha = 0, cos(alpha) = 1.
+        // Bearing=0 (East), wind.directionRad = 3π/2 (blowing toward the west) ⇒
+        // windDirAsBearing = 3π/2 + π/2 = 2π, alpha = 2π, cos(alpha) = 1.
         // l1 = 10 + 5 = 15 → more apparent wind → more drag.
         val (cpNo, pathNo) = buildCp(speed = 10.0)
         val noWindP = AeroPowerProvider.powerAt(cpNo, pathNo, 0)
 
         val (cpHead, pHead) =
-            buildCp(speed = 10.0, bearing = 0.0, wind = Wind(speedMS = 5.0, directionRad = PI / 2.0))
+            buildCp(speed = 10.0, bearing = 0.0, wind = Wind(speedMS = 5.0, directionRad = 3.0 * PI / 2.0))
         val head = AeroPowerProvider.powerAt(cpHead, pHead, 0)
         assertTrue(
             head < noWindP, // more negative
@@ -111,12 +109,12 @@ class AeroPowerProviderTest {
             buildCp(
                 speed = 10.0,
                 bearing = 0.0,
-                wind = Wind(speedMS = 5.0, directionRad = 3.0 * PI / 2.0),
+                wind = Wind(speedMS = 5.0, directionRad = PI / 2.0),
             )
         val (cpCross, pCross) =
             buildCp(speed = 10.0, bearing = 0.0, wind = Wind(speedMS = 5.0, directionRad = 0.0))
         val (cpHead, pHead) =
-            buildCp(speed = 10.0, bearing = 0.0, wind = Wind(speedMS = 5.0, directionRad = PI / 2.0))
+            buildCp(speed = 10.0, bearing = 0.0, wind = Wind(speedMS = 5.0, directionRad = 3.0 * PI / 2.0))
         val tail = AeroPowerProvider.powerAt(cpTail, pTail, 0)
         val cross = AeroPowerProvider.powerAt(cpCross, pCross, 0)
         val head = AeroPowerProvider.powerAt(cpHead, pHead, 0)
@@ -156,8 +154,8 @@ class AeroPowerProviderTest {
 
     @Test
     fun isvan_model_matches_precomputed_value_at_v10_bearing0_wind5N() {
-        // Inputs : speed=10, bearing=0, wind=Wind(5, 0) (wind direction = North in meteo conv).
-        // Conversion : windDirAsBearing = π/2 − 0 = π/2 ; alpha = π/2 − 0 = π/2.
+        // Inputs : speed=10, bearing=0, wind=Wind(5, 0) (blowing toward the north).
+        // Conversion : windDirAsBearing = 0 + π/2 = π/2 ; alpha = π/2 − 0 = π/2.
         // cos(π/2) in IEEE 754 is ≈ 6.123e-17 (not exactly 0) but the floating-point arithmetic
         // collapses to the analytic clean value :
         //   l1 = 10 + 5·cos(π/2)  (≈ 10)

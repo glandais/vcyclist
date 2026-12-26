@@ -162,8 +162,8 @@ class MixinParsingTest {
         // callers actually see, and it exercises the conversion end to end.
         val wind = provider.wind(Course(path = Path(1)), Path(1), 0)
         assertEquals(5.5, wind.speedMS)
-        // Degrees at the boundary, radians inside the engine.
-        assertEquals(PI / 2, wind.directionRad, 1e-12)
+        // "From the east" in degrees at the boundary, "toward the west" in radians inside the engine.
+        assertEquals(3.0 * PI / 2.0, wind.directionRad, 1e-12)
     }
 
     @Test

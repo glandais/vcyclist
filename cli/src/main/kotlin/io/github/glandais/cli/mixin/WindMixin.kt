@@ -10,9 +10,9 @@ import kotlin.math.PI
 /**
  * Constant wind, off by default.
  *
- * [directionDeg] follows the meteorological convention the rest of the project uses: 0 = wind
- * coming from the north, increasing clockwise. The engine works in radians, so the conversion
- * happens here, at the boundary.
+ * [directionDeg] follows the meteorological convention a weather report uses: 0 = wind coming
+ * **from** the north, increasing clockwise. The engine wants the azimuth the wind blows **toward**,
+ * in radians, so both conversions happen here, at the boundary.
  */
 class WindMixin {
     @field:CommandLine.Option(
@@ -33,6 +33,7 @@ class WindMixin {
      */
     fun toWindProvider(): WindProvider {
         val speed = speedMS ?: return WindProviderNone
-        return WindProviderConstant(Wind(speedMS = speed, directionRad = directionDeg * PI / 180.0))
+        val towardDeg = (directionDeg + 180.0).mod(360.0)
+        return WindProviderConstant(Wind(speedMS = speed, directionRad = towardDeg * PI / 180.0))
     }
 }

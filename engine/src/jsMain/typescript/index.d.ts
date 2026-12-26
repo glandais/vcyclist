@@ -311,9 +311,8 @@ export interface BikeDto {
  * JS-side mirror of constant-wind input. `windDirection` is in **degrees**, `0` = north,
  * `90` = east — `toWindProvider` converts to the radians the engine uses internally.
  *
- * The angle names the direction the wind blows **toward**, not the meteorological "from" it was
- * long documented as. Task g31 established this by simulation; see
- * `PathWind.dominantHeadwindAzimuthDeg`, whose output goes into this field unchanged.
+ * The angle names the direction the wind blows **toward**, not the meteorological "from". The
+ * output of `dominantHeadwindAzimuth` goes into this field unchanged.
  */
 export interface WindDto {
     readonly windSpeed: number;
@@ -729,10 +728,10 @@ export declare function pathsToFit(paths: Path[], name: string, startTimeEpochMs
  * Azimuth in degrees of the constant wind that makes `path` hardest on average — the opposite of
  * the course's dominant orientation (task g26, exported by g31).
  *
- * The value goes **straight into** a `WindDto.directionDeg` or `Wind(speedMS, directionRad)`: no
- * 180° flip, no unit conversion beyond degrees → radians. The engine's angle convention is not the
- * meteorological one it claims to be, which is why this is exposed as a ready-to-use number rather
- * than as a vector the caller would have to interpret.
+ * The value goes **straight into** a `WindDto.windDirection` or `Wind(speedMS, directionRad)`: no
+ * 180° flip, no unit conversion beyond degrees → radians. The engine's angle is where the wind blows
+ * **toward**, not the meteorological "from", which is why this is exposed as a ready-to-use number
+ * rather than as a vector the caller would have to interpret.
  *
  * This function says nothing about wind **speed** — only about the direction that hurts most.
  *
