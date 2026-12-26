@@ -281,12 +281,13 @@ paths:
         description: 'Response format; wins over `Accept`. `summary` (`Accept: application/json`):
           a JSON summary per path; `gpx` (`Accept: application/gpx+xml`): a GPX 1.1
           document, one `<trk>` per path (`output.gpx`); `fit` (`Accept: application/vnd.ant.fit`):
-          a FIT course, one lap per path (`output.fit`, `startTimeEpochMs` required);
-          `csv` (`Accept: text/csv`): one row per point of the single path (`output.csv`);
-          `json` (`Accept: application/vnd.vcyclist.columns+json`): the column document
-          of the single path, one array per field (`output.json`). Absent: from `Accept`,
-          then `summary`. An `Accept` naming none of these is 406. `csv` and `json`
-          carry one path: with several, 422 `multiple-tracks` (use `trackIndex`).'
+          a FIT course, one lap per path, a path without times ridden at 25 km/h (`output.fit`,
+          `startTimeEpochMs` required); `csv` (`Accept: text/csv`): one row per point
+          of the single path (`output.csv`); `json` (`Accept: application/vnd.vcyclist.columns+json`):
+          the column document of the single path, one array per field (`output.json`).
+          Absent: from `Accept`, then `summary`. An `Accept` naming none of these
+          is 406. `csv` and `json` carry one path: with several, 422 `multiple-tracks`
+          (use `trackIndex`).'
         schema:
           type: string
           default: summary
@@ -496,13 +497,13 @@ paths:
         in: query
         description: 'Response format; wins over `Accept`. `gpx` (`Accept: application/gpx+xml`):
           a GPX 1.1 document, one `<trk>` per path (`output.gpx`); `fit` (`Accept:
-          application/vnd.ant.fit`): a FIT course, one lap per path (`output.fit`,
-          `startTimeEpochMs` required); `csv` (`Accept: text/csv`): one row per point
-          of the single path (`output.csv`); `json` (`Accept: application/vnd.vcyclist.columns+json`):
-          the column document of the single path, one array per field (`output.json`).
-          Absent: from `Accept`, then `gpx`. An `Accept` naming none of these is 406.
-          `csv` and `json` carry one path: with several, 422 `multiple-tracks` (use
-          `trackIndex`).'
+          application/vnd.ant.fit`): a FIT course, one lap per path, a path without
+          times ridden at 25 km/h (`output.fit`, `startTimeEpochMs` required); `csv`
+          (`Accept: text/csv`): one row per point of the single path (`output.csv`);
+          `json` (`Accept: application/vnd.vcyclist.columns+json`): the column document
+          of the single path, one array per field (`output.json`). Absent: from `Accept`,
+          then `gpx`. An `Accept` naming none of these is 406. `csv` and `json` carry
+          one path: with several, 422 `multiple-tracks` (use `trackIndex`).'
         schema:
           type: string
           default: gpx

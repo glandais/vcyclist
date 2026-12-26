@@ -108,7 +108,7 @@ problem, paths that the pipeline would densify — or resample to 1 Hz — past 
 |---|---|---|
 | `summary` (default of `/enhance`, not served by `/export`) | `application/json` | `EnhanceResponse` |
 | `gpx` (default of `/export`) | `application/gpx+xml` | GPX 1.1 |
-| `fit` | `application/vnd.ant.fit` | FIT course — **needs `output.fit.startTimeEpochMs`** (else 422) |
+| `fit` | `application/vnd.ant.fit` | FIT course — **needs `output.fit.startTimeEpochMs`** (else 422); a path without times is ridden at 25 km/h |
 | `csv` | `text/csv` | one row per point |
 | `json` | `application/vnd.vcyclist.columns+json` | `application/json`, one array per field |
 

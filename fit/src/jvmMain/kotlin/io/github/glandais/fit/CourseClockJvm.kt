@@ -13,3 +13,13 @@ fun withCourseClock(
 
 /** Java-callable [hasUsableClock]. */
 fun hasUsableClock(path: Path): Boolean = path.hasUsableClock
+
+/** Java-callable [isClockless]. */
+fun isClockless(path: Path): Boolean = path.isClockless
+
+/** Java-callable [withCourseClockIfMissing]: `CourseClockJvm.withCourseClockIfMissing(path)` at 25 km/h. */
+@JvmOverloads
+fun withCourseClockIfMissing(
+    path: Path,
+    speedMs: Double = DEFAULT_COURSE_SPEED_MS,
+): Path = path.withCourseClockIfMissing(speedMs)

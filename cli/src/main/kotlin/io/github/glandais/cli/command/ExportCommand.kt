@@ -9,7 +9,6 @@ import io.github.glandais.engine.gpx.tracksAsPaths
 import io.github.glandais.engine.io.CsvWriter
 import io.github.glandais.engine.io.JsonWriter
 import io.github.glandais.fit.FitUnits
-import io.github.glandais.fit.toFitBytes
 import io.github.glandais.map.HttpTileFetcher
 import io.github.glandais.map.SrtmMapProducer
 import io.github.glandais.map.TileMapProducer
@@ -284,9 +283,7 @@ class ExportCommand : Callable<Int> {
         }
         fitOut?.let { target ->
             val file = naming.resolve(target, "fit")
-            file.absoluteFile.parentFile?.mkdirs()
-            // Every track goes into the one FIT file, as a lap each (task g25).
-            file.writeBytes(paths.toFitBytes(input.nameWithoutExtension, start!!))
+            writeFit(file, paths, input.nameWithoutExtension, start!!, spec.commandLine().err)
             if (!quiet) out.println("  wrote ${file.path}")
         }
     }

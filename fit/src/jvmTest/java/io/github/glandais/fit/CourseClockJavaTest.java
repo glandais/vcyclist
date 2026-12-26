@@ -36,6 +36,16 @@ public class CourseClockJavaTest {
     }
 
     @Test
+    public void onlyAMissingClockIsFilledIn() {
+        Path route = route(0.0);
+        Path recorded = route(10_000.0);
+
+        assertTrue(CourseClockJvm.isClockless(route));
+        assertTrue(CourseClockJvm.hasUsableClock(CourseClockJvm.withCourseClockIfMissing(route)));
+        assertSame(recorded, CourseClockJvm.withCourseClockIfMissing(recorded));
+    }
+
+    @Test
     public void aPathWithAClockComesBackUnchanged() {
         Path recorded = route(10_000.0);
 

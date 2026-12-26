@@ -10,6 +10,8 @@ import picocli.CommandLine
 import java.io.File
 import java.io.PrintWriter
 import java.io.StringWriter
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -226,6 +228,45 @@ class ExportCommandTest {
 
         assertTrue(File(work, "out-1.csv").isFile)
         assertTrue(File(work, "out-2.csv").isFile)
+    }
+
+    /** Record timestamps of a FIT file, read off the wire: the SDK is not on this classpath. */
+    private fun fitTimestamps(file: File): List<Long> {
+        val b = ByteBuffer.wrap(file.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
+        var p = b.get(0).toInt() and 0xFF
+        val end = p + b.getInt(4)
+        val global = IntArray(16)
+        val fields = Array(16) { emptyList<Pair<Int, Int>>() }
+        val out = mutableListOf<Long>()
+        while (p < end) {
+            val header = b.get(p++).toInt()
+            val local = header and 0x0F
+            if (header and 0x40 != 0) {
+                b.order(if (b.get(p + 1).toInt() == 0) ByteOrder.LITTLE_ENDIAN else ByteOrder.BIG_ENDIAN)
+                global[local] = b.getShort(p + 2).toInt()
+                val count = b.get(p + 4).toInt() and 0xFF
+                val first = p + 5
+                fields[local] = List(count) { (b.get(first + 3 * it).toInt() and 0xFF) to (b.get(first + 3 * it + 1).toInt() and 0xFF) }
+                p = first + 3 * count
+            } else {
+                for ((number, size) in fields[local]) {
+                    if (global[local] == 20 && number == 253) out += b.getInt(p).toLong() and 0xFFFFFFFFL
+                    p += size
+                }
+            }
+        }
+        return out
+    }
+
+    @Test
+    fun `a route without a clock gets one in the FIT, and says so`() {
+        val fit = File(work, "route.fit")
+        val result = run("export", gpxFixture().path, "--fit", fit.path, "--start-time", "2026-08-01T08:00:00Z", "--quiet")
+        assertEquals(0, result.code, result.err)
+        val times = fitTimestamps(fit)
+        assertEquals(3, times.size)
+        assertTrue(times.zipWithNext().all { (a, b) -> b > a }, "every record at the same instant: $times")
+        assertContains(result.err, "25 km/h")
     }
 
     @Test

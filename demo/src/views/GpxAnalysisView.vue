@@ -130,9 +130,9 @@ const exportBaseName = computed(() => fileName.value.replace(/\.gpx$/i, '') || '
 /**
  * Exporting a path that was never enhanced is allowed — exporting what you loaded is legitimate —
  * but it degrades in two ways that are invisible in the file: `pathToFit` treats an exact 0.0
- * power as absent, so there is no power channel, and a timestamp-less source leaves every point
- * on the same instant, which is monotonic enough to encode without error and yields a
- * zero-duration course. Warn rather than fail, and rather than disable the button.
+ * power as absent, so there is no power channel, and it rides a timestamp-less source at a constant
+ * 25 km/h, while the GPX gets no clock at all. Warn rather than fail, and rather than disable the
+ * button.
  */
 const warnIfNotEnhanced = () => {
     if (currentPath.value !== null && currentPath.value === originalPath.value) {
@@ -140,7 +140,7 @@ const warnIfNotEnhanced = () => {
             color: 'warning',
             title: 'Exported without enhancing',
             description:
-                'No power data, and no clock if the source GPX had no timestamps. Run 🚀 Enhance first.',
+                'No power data. If the source GPX had no timestamps, the GPX has no clock and the FIT rides at 25 km/h. Run 🚀 Enhance first.',
             duration: 6000,
         });
     }

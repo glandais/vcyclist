@@ -31,6 +31,7 @@ import io.github.glandais.engine.physics.AeroProviderConstant
 import io.github.glandais.engine.physics.RhoProviderEstimate
 import io.github.glandais.engine.trajectory.RacingLine
 import io.github.glandais.fit.toFitBytes
+import io.github.glandais.fit.withCourseClockIfMissing
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 import kotlin.wasm.ExperimentalWasmInterop
@@ -970,9 +971,7 @@ fun vcPathToFit(
     guarded {
         val path = requirePath(handle)
         val options = readOptions(payloadJsonLen).toFitOptions()
-        writeBytesToHost(
-            path.toFitBytes(options.name, Instant.fromEpochMilliseconds(options.startTimeEpochMs.toLong())),
-        )
+        writeBytesToHost(encodeFit(listOf(path), options))
     }
 
 /**
@@ -991,11 +990,16 @@ fun vcPathsToFit(
     guarded {
         val paths = requireList(handle)
         val options = readOptions(payloadJsonLen).toFitOptions()
-        writeBytesToHost(
-            paths.toFitBytes(
-                options.name,
-                Instant.fromEpochMilliseconds(options.startTimeEpochMs.toLong()),
-                interPathGap = options.interPathGapMs.milliseconds,
-            ),
-        )
+        writeBytesToHost(encodeFit(paths, options))
     }
+
+/** The body of [vcPathToFit] and [vcPathsToFit], apart from the ABI: a path without times is ridden at 25 km/h. */
+internal fun encodeFit(
+    paths: List<Path>,
+    options: FitOptions,
+): ByteArray =
+    paths.map { it.withCourseClockIfMissing() }.toFitBytes(
+        options.name,
+        Instant.fromEpochMilliseconds(options.startTimeEpochMs.toLong()),
+        interPathGap = options.interPathGapMs.milliseconds,
+    )

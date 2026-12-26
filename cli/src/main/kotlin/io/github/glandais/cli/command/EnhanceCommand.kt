@@ -38,7 +38,6 @@ import io.github.glandais.engine.trajectory.CurvatureOptions
 import io.github.glandais.engine.trajectory.RacingLine
 import io.github.glandais.engine.trajectory.RacingLineOptions
 import io.github.glandais.fit.FitUnits
-import io.github.glandais.fit.toFitBytes
 import kotlinx.coroutines.runBlocking
 import picocli.CommandLine
 import java.io.File
@@ -707,9 +706,7 @@ class EnhanceCommand : Callable<Int> {
         }
         fitOut?.let { target ->
             val file = naming.resolve(target, "fit")
-            file.absoluteFile.parentFile?.mkdirs()
-            // Every track goes into the one FIT file, as a lap each (task g25).
-            file.writeBytes(enhanced.toFitBytes(input.nameWithoutExtension, start!!))
+            writeFit(file, enhanced, input.nameWithoutExtension, start!!, spec.commandLine().err)
             if (!quiet) out.println("  wrote ${file.path}")
         }
     }

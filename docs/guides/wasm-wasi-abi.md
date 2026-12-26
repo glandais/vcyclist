@@ -547,6 +547,9 @@ course to 1989-12-31 rather than fail.
 that many milliseconds, `0` running them straight on. It is not a pause — FIT expresses those
 with `TIMER`/`PAUSE` events, which this port does not emit.
 
+A path without times (a route) is ridden at 25 km/h: with every record at the same instant, a Garmin
+Edge draws one straight line from start to finish.
+
 The output is **binary**, not UTF-8: a 14-byte header (`.FIT` at bytes 8..11), the data, and a
 two-byte CRC. One `file_id`, one `course`, one `lap` per path, and each path's records bracketed
 by a `TIMER`/`START`…`STOP` pair, the last one carrying `STOP_ALL`.

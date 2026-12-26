@@ -5,6 +5,9 @@ import io.github.glandais.api.mapping.HttpDefaults
 import io.github.glandais.engine.gpx.GpxDocument
 import io.github.glandais.engine.gpx.GpxFixtures
 import io.github.glandais.engine.gpx.GpxParser
+import io.github.glandais.engine.gpx.tracksAsPaths
+import io.github.glandais.fit.toFitBytes
+import io.github.glandais.fit.withCourseClock
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
@@ -18,9 +21,11 @@ import io.ktor.http.contentType
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /** A GPX whose second point is dated before its first: FIT refuses to encode it. */
 private val BACKWARDS_TIME_GPX =
@@ -286,6 +291,25 @@ class ExportRoutesTest {
                     """{"output":{"fit":{"startTimeEpochMs":1730643922000}}}""",
                 )
             assertProblem(backwards, HttpStatusCode.UnprocessableEntity, "not-encodable")
+        }
+
+    @Test
+    fun `a path without times is encoded with a course clock`() =
+        apiTest {
+            val route =
+                "<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><rte><rtept lat=\"45\" lon=\"6\"/>" +
+                    "<rtept lat=\"45.01\" lon=\"6\"/><rtept lat=\"45.02\" lon=\"6\"/></rte></gpx>"
+            val start = 1_730_643_922_000L
+            val response =
+                plain().postGpx("$url?format=fit", route, """{"output":{"fit":{"startTimeEpochMs":$start,"name":"r"}}}""")
+            assertEquals(HttpStatusCode.OK, response.status)
+            val clocked =
+                GpxParser
+                    .parse(route)
+                    .tracksAsPaths()
+                    .single()
+                    .withCourseClock()
+            assertContentEquals(clocked.toFitBytes("r", Instant.fromEpochMilliseconds(start)), response.bodyAsBytes())
         }
 
     @Test

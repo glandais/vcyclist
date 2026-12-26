@@ -16,6 +16,33 @@ val Path.hasUsableClock: Boolean
     get() = isClockUsable
 
 /**
+ * Whether nothing dates this path: several points, and not two instants among them (a route, all at
+ * `0`). Narrower than `!`[hasUsableClock], which also covers a recording whose clock goes backwards.
+ */
+val Path.isClockless: Boolean
+    get() {
+        if (size < 2) return false
+        var instant = Double.NaN
+        for (i in 0 until size) {
+            val t = time(i)
+            if (t.isNaN()) continue
+            if (instant.isNaN()) {
+                instant = t
+            } else if (t != instant) {
+                return false
+            }
+        }
+        return true
+    }
+
+/**
+ * [withCourseClock] on a path that [isClockless], the path itself otherwise. This is what the doors
+ * (CLI, HTTP, JS, WASI) apply before encoding a FIT. A recording whose clock goes backwards is left
+ * alone, for [toFitCourse] to refuse: replacing the times someone recorded is the caller's call.
+ */
+fun Path.withCourseClockIfMissing(speedMs: Double = DEFAULT_COURSE_SPEED_MS): Path = if (isClockless) withCourseClock(speedMs) else this
+
+/**
  * The same path when it [hasUsableClock], otherwise the same geometry ridden at [speedMs]: each
  * point at the second its distance falls in, and at least one second after the previous one — a
  * FIT timestamp is a whole number of seconds, so two points closer than `speedMs` metres would

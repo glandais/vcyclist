@@ -1,11 +1,14 @@
 package io.github.glandais.engine
 
 import io.github.glandais.engine.gpx.GpxFixtures
+import io.github.glandais.fit.toFitBytes
+import io.github.glandais.fit.withCourseClock
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /**
  * Task g29: the JS façade catches up with g23 (`writeExtensions`), g24 (route filtering) and g25
@@ -100,6 +103,18 @@ class EngineJsApiCatchupTest {
 
         assertContentEquals(single, viaList, "a one-element array must encode exactly like the single path")
         assertTrue(two.size > single.size, "two paths cannot fit in the bytes of one")
+    }
+
+    /** Audit AB21: every record of a route used to carry the same instant. */
+    @Test
+    fun `a route without a clock gets a course clock in the FIT`() {
+        val route = parseGpx(routeGpx)
+        val start = 1_767_225_600_000.0
+        val expected = route.withCourseClock().toFitBytes("r", Instant.fromEpochMilliseconds(start.toLong()))
+
+        assertContentEquals(expected, pathToFit(route, "r", start))
+        assertContentEquals(expected, pathsToFit(arrayOf(route), "r", start))
+        assertFalse(expected.contentEquals(route.toFitBytes("r", Instant.fromEpochMilliseconds(start.toLong()))))
     }
 
     @Test

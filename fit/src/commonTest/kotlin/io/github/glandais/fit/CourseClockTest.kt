@@ -151,4 +151,21 @@ class CourseClockTest {
         assertEquals(Instant.parse("1998-07-03T21:24:16Z"), Instant.fromEpochMilliseconds(FitUnits.MIN_DATE_TIME_MS))
         assertEquals(0x10000000L, FitUnits.toFitTimestamp(Instant.fromEpochMilliseconds(FitUnits.MIN_DATE_TIME_MS)))
     }
+
+    @Test
+    fun `only a path without a clock is given one`() {
+        val route = path()
+        assertTrue(route.isClockless)
+        assertTrue(route.withCourseClockIfMissing().hasUsableClock)
+        assertTrue(path(time = { 1.7e12 }).isClockless, "every point at the same date")
+
+        val recorded = path(time = { it * 1000.0 })
+        assertSame(recorded, recorded.withCourseClockIfMissing())
+        // A clock that goes backwards is somebody's recording: left for toFitCourse to refuse.
+        val backwards = path(time = { if (it == 3) 0.0 else it * 1000.0 })
+        assertFalse(backwards.isClockless)
+        assertSame(backwards, backwards.withCourseClockIfMissing())
+        val single = path(n = 1)
+        assertSame(single, single.withCourseClockIfMissing())
+    }
 }

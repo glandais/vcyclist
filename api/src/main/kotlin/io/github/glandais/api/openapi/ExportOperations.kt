@@ -15,7 +15,9 @@ private fun OutputFormat.blurb(): String =
     when (this) {
         OutputFormat.SUMMARY -> "a JSON summary per path"
         OutputFormat.GPX -> "a GPX 1.1 document, one `<trk>` per path (`output.gpx`)"
-        OutputFormat.FIT -> "a FIT course, one lap per path (`output.fit`, `startTimeEpochMs` required)"
+        OutputFormat.FIT ->
+            "a FIT course, one lap per path, a path without times ridden at 25 km/h " +
+                "(`output.fit`, `startTimeEpochMs` required)"
         OutputFormat.CSV -> "one row per point of the single path (`output.csv`)"
         OutputFormat.JSON -> "the column document of the single path, one array per field (`output.json`)"
     }

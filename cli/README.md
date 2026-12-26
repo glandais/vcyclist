@@ -21,7 +21,7 @@ vcyclist enhance route.gpx --gpx out.gpx --csv out.csv --start-time 2026-08-01T0
 |---|---|
 | `--gpx <file>` | enhanced GPX (a folder when several inputs are given) |
 | `--csv` / `--json` | tabular exports — **one file per track** (see below) |
-| `--fit <file>` | Garmin FIT course — **requires `--start-time`** |
+| `--fit <file>` | Garmin FIT course — **requires `--start-time`**; a track without times is ridden at 25 km/h, with a warning |
 | `--start-time <ISO-8601>` | absolute instant of the first point |
 | `--no-extensions` | write a bare GPX: no `<extensions>`, so no power, heart rate, cadence or temperature |
 | `--gpx-power-source <input\|computed\|computed-or-input>` | which power the written GPX carries (default `input`) |

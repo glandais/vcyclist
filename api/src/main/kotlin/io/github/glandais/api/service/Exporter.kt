@@ -14,6 +14,7 @@ import io.github.glandais.engine.io.CsvWriter
 import io.github.glandais.engine.io.JsonWriter
 import io.github.glandais.engine.path.Path
 import io.github.glandais.fit.toFitBytes
+import io.github.glandais.fit.withCourseClockIfMissing
 import io.ktor.http.ContentType
 
 /**
@@ -110,7 +111,7 @@ fun export(
             val s = plan.settings
             val bytes =
                 try {
-                    paths.toFitBytes(s.name, s.startTime, interPathGap = s.interPathGap)
+                    paths.map { it.withCourseClockIfMissing() }.toFitBytes(s.name, s.startTime, interPathGap = s.interPathGap)
                 } catch (e: IllegalArgumentException) {
                     throw ApiProblem(ProblemKind.NOT_ENCODABLE, "FIT cannot encode this course: ${e.message}", cause = e)
                 }

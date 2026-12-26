@@ -46,6 +46,7 @@ import io.github.glandais.engine.trajectory.CurvatureOptions
 import io.github.glandais.engine.trajectory.RacingLine
 import io.github.glandais.engine.trajectory.RacingLineOptions
 import io.github.glandais.fit.toFitBytes
+import io.github.glandais.fit.withCourseClockIfMissing
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.promise
@@ -1082,7 +1083,8 @@ fun pathToJson(
 // ── FIT export (task g10) ────────────────────────────────────────────────────────────────────
 
 /**
- * Encode [path] as a Garmin FIT Course file.
+ * Encode [path] as a Garmin FIT Course file. A path without times is ridden at 25 km/h: with every
+ * record at the same instant, a Garmin Edge draws a straight line from start to finish.
  *
  * @param startTimeEpochMs absolute start instant in Unix epoch milliseconds. FIT has no relative
  *   clock, so this is mandatory — `Double` rather than `Long` to avoid a BigInt at the JS
@@ -1094,7 +1096,7 @@ fun pathToFit(
     path: Path,
     name: String,
     startTimeEpochMs: Double,
-): ByteArray = path.toFitBytes(name, Instant.fromEpochMilliseconds(startTimeEpochMs.toLong()))
+): ByteArray = path.withCourseClockIfMissing().toFitBytes(name, Instant.fromEpochMilliseconds(startTimeEpochMs.toLong()))
 
 /**
  * Encode **several** paths into one FIT course — one lap and one `TIMER`/`START`…`STOP` event
@@ -1105,7 +1107,8 @@ fun pathToFit(
  *
  * [interPathGapMs] shifts each path after the first by that many milliseconds; `0` (the default)
  * runs them straight on from one another. It is **not** a pause — FIT expresses those with
- * `TIMER`/`PAUSE` events, which this port does not emit.
+ * `TIMER`/`PAUSE` events, which this port does not emit. A path without times is ridden at 25 km/h,
+ * as in [pathToFit].
  */
 @JsExport
 fun pathsToFit(
@@ -1114,7 +1117,7 @@ fun pathsToFit(
     startTimeEpochMs: Double,
     interPathGapMs: Double = 0.0,
 ): ByteArray =
-    paths.toList().toFitBytes(
+    paths.map { it.withCourseClockIfMissing() }.toFitBytes(
         name,
         Instant.fromEpochMilliseconds(startTimeEpochMs.toLong()),
         interPathGap = interPathGapMs.toLong().milliseconds,

@@ -699,7 +699,8 @@ export declare function pathToCsv(path: Path, separator: string, unitsInHeader: 
 export declare function pathToJson(path: Path, pretty: boolean, decimals?: number | null, includeMeta?: boolean | null): string;
 
 /**
- * Encode `path` as a Garmin FIT Course file.
+ * Encode `path` as a Garmin FIT Course file. A path without times is ridden at 25 km/h: with every
+ * record at the same instant, a Garmin Edge draws a straight line from start to finish.
  *
  * @param startTimeEpochMs absolute start instant in Unix epoch milliseconds. FIT has no relative
  *   clock, so this is mandatory — `Double` rather than `Long` to avoid a BigInt at the JS
@@ -717,7 +718,8 @@ export declare function pathToFit(path: Path, name: string, startTimeEpochMs: nu
  *
  * `interPathGapMs` shifts each path after the first by that many milliseconds; `0` (the default)
  * runs them straight on from one another. It is **not** a pause — FIT expresses those with
- * `TIMER`/`PAUSE` events, which this port does not emit.
+ * `TIMER`/`PAUSE` events, which this port does not emit. A path without times is ridden at 25 km/h,
+ * as in `pathToFit`.
  */
 export declare function pathsToFit(paths: Path[], name: string, startTimeEpochMs: number, interPathGapMs?: number): Int8Array;
 

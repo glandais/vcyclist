@@ -99,7 +99,7 @@ Légende : ✅ atteignable · ⚠️ partiel (la note dit en quoi) · ❌ absent
 | Export GPX (`writeGpx`, `writeGpxAt`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | Export FIT (`pathToFit`, `pathsToFit`) | ✅ | ⚠️ pas d'`interPathGap` | ✅ | ✅ | ✅ | ⚠️ mono-trace (`pathsToFit` non câblé) | ✅ [^http] |
 | Points de parcours FIT (`coursePoints`) | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ [^cpt] |
-| Horloge de parcours FIT (`withCourseClock`) | ✅ | ❌ | ❌ | ❌ | ✅ | ❌ | ❌ [^clock] |
+| Horloge de parcours FIT (`withCourseClock`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ [^clock] |
 | `--gpx-power-source` (input / computed / computed-or-input) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `trackName` (mono-trace `writeGpx` / `writeGpxAt`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `trackName` + heure de départ absolue (multi-traces) | ✅ | ✅ | ✅ [^multi] | ✅ [^multi] | ✅ | ✅ | ✅ |
@@ -249,11 +249,12 @@ Légende : ✅ atteignable · ⚠️ partiel (la note dit en quoi) · ❌ absent
     sans objet d'options. Suite naturelle : convertir les `<wpt>` GPX (`<type>`/`<sym>`) en
     points de parcours dans `export --fit` et `pathsToFit`.
 
-[^clock]: **Écart assumé : aide de bibliothèque pour un consommateur JVM, Pédalons**
-    (`CourseClockJvm.withCourseClock(path)`). Elle redonne une horloge (25 km/h par défaut) à un tracé
-    sans horloge exploitable (tous les points au même instant, ou temps qui recule), sinon un Garmin
-    Edge trace une droite du départ à l'arrivée. Les autres portes n'encodent pas de *parcours* sans
-    horloge : le CLI exige `--start-time` sur un tracé virtualisé.
+[^clock]: Automatique à l'export FIT sur toutes les portes (`withCourseClockIfMissing`) : un tracé dont
+    tous les points sont au même instant est parcouru à 25 km/h, sinon un Garmin Edge trace une droite
+    du départ à l'arrivée. Le CLI le signale sur stderr ; HTTP, JS et WASI le documentent, faute de
+    canal d'avertissement. Un temps qui recule reste refusé sur ces portes, parce que c'est un
+    enregistrement : seule la bibliothèque le remplace, à la demande (`withCourseClock`, et
+    `CourseClockJvm` depuis Java). La vitesse n'est réglable que là.
 
 [^bridge]: **Refermé en S5.** `ElevationProvider` a trois membres `suspend` et seuls deux avaient
     des ponts `Blocking`/`Async` ; celui qui manquait était justement le seul à cinq paramètres par
