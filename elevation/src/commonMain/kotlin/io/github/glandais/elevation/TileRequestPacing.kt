@@ -30,8 +30,9 @@ class TileFetchException(
  * is what keeps a run under the limit; the retry is what survives the limit being shared with
  * whatever else the machine is doing.
  *
- * The wait before a retry is the server's `Retry-After` when known, else 1, 2, 4… seconds. Any
- * other failure propagates at once: a 404 is an answer, not a congestion.
+ * The wait before a retry is the server's `Retry-After` when known, else 1, 2, 4… seconds. A
+ * `Retry-After` over [MAX_RETRY_AFTER_SECONDS] is not waited for: the [TileFetchException] leaves at
+ * once, carrying it, and the provider's fallback — or the caller — decides. Any other failure propagates at once: a 404 is an answer, not a congestion.
  *
  * **One pacing budget per host and rate, for the whole process**, shared by every fetcher built
  * here with the same clock: the server's limit is per IP, not per layer. IGN's terrain and surface
@@ -61,6 +62,7 @@ fun pacedTileBytesFetcher(
                 bytes = fetch(url)
             } catch (e: TileFetchException) {
                 if (e.status != 429 && e.status != 503 || attempt >= maxAttempts) throw e
+                if ((e.retryAfterSeconds ?: 0L) > MAX_RETRY_AFTER_SECONDS) throw e
                 delay((e.retryAfterSeconds ?: (1L shl (attempt - 1))) * 1000L)
                 attempt++
             }
@@ -68,6 +70,9 @@ fun pacedTileBytesFetcher(
         bytes
     }
 }
+
+/** The longest `Retry-After` a read waits for: IGN's are a few seconds, a maintenance page's an hour. */
+internal const val MAX_RETRY_AFTER_SECONDS: Long = 30L
 
 private fun monotonicMillis(): () -> Long {
     val origin = TimeSource.Monotonic.markNow()

@@ -344,4 +344,19 @@ class TileRequestPacingTest {
             assertFailsWith<TileFetchException> { fetch("u") }
             assertEquals(1, calls)
         }
+
+    @Test
+    fun `a Retry-After longer than a ride can wait gives up at once`() =
+        runTest {
+            var calls = 0
+            val fetch =
+                pacedTileBytesFetcher(0, { url ->
+                    calls++
+                    throw TileFetchException(url, 429, retryAfterSeconds = 3600)
+                })
+            val ex = assertFailsWith<TileFetchException> { fetch("u") }
+            assertEquals(3600, ex.retryAfterSeconds, "the caller still learns when to come back")
+            assertEquals(1, calls)
+            assertEquals(0L, testScheduler.currentTime)
+        }
 }
