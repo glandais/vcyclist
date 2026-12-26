@@ -99,10 +99,10 @@ class ExportCommand : Callable<Int> {
     )
     var startTime: String? = null
 
-    @field:CommandLine.Option(names = ["--width"], description = ["Map width in pixels."])
+    @field:CommandLine.Option(names = ["--width"], description = ["Map width in pixels, with --height."])
     var width: Int? = null
 
-    @field:CommandLine.Option(names = ["--height"], description = ["Map height in pixels."])
+    @field:CommandLine.Option(names = ["--height"], description = ["Map height in pixels, with --width."])
     var height: Int? = null
 
     @field:CommandLine.Option(
@@ -127,6 +127,10 @@ class ExportCommand : Callable<Int> {
     lateinit var spec: CommandLine.Model.CommandSpec
 
     override fun call(): Int {
+        files.outputRefusal()?.let {
+            spec.commandLine().err.println(it)
+            return ExitCodes.USAGE
+        }
         if (mapOut != null && tileUrl.isNullOrBlank()) {
             spec.commandLine().err.println(
                 "--map requires --tile-url. vcyclist ships no default tile source on purpose: the " +
@@ -140,6 +144,13 @@ class ExportCommand : Callable<Int> {
             )
             return ExitCodes.USAGE
         }
+        if ((width == null) != (height == null)) {
+            spec.commandLine().err.println(
+                "--width and --height go together: they frame an exact size. For a single limit, use --max-size.",
+            )
+            return ExitCodes.USAGE
+        }
+        framingWarnings().forEach { spec.commandLine().err.println(it) }
         val start =
             startTime?.let {
                 runCatching { Instant.parse(it) }.getOrElse { _ ->
@@ -184,6 +195,16 @@ class ExportCommand : Callable<Int> {
             return ExitCodes.RUNTIME
         }
         return 0
+    }
+
+    /** The framing options of `--map` that have no effect on this run. */
+    private fun framingWarnings(): List<String> {
+        if (mapOut == null) {
+            val unused = listOf("--width" to width, "--height" to height, "--zoom" to zoom).filter { it.second != null }
+            if (unused.isEmpty()) return emptyList()
+            return listOf("warning: ${unused.joinToString { it.first }} only frame --map, which was not asked for.")
+        }
+        return if (zoom != null && width != null) listOf("warning: --zoom overrides --width and --height.") else emptyList()
     }
 
     private fun exportOne(

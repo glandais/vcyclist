@@ -333,7 +333,8 @@ class EnhanceCommand : Callable<Int> {
     @field:CommandLine.Option(
         names = ["--gpx-power"],
         description = [
-            "Replay the power recorded in the GPX instead of the constant --cyclist-power.",
+            "Replay the power recorded in the GPX instead of the rider model: overrides",
+            "--cyclist-model, --cyclist-power and the options that tune them.",
         ],
     )
     var useGpxPower: Boolean = false
@@ -353,6 +354,10 @@ class EnhanceCommand : Callable<Int> {
     lateinit var spec: CommandLine.Model.CommandSpec
 
     override fun call(): Int {
+        files.outputRefusal()?.let {
+            spec.commandLine().err.println(it)
+            return ExitCodes.USAGE
+        }
         if (xlsx != null) {
             spec.commandLine().err.println(
                 "XLSX export is not supported by vcyclist. Use --csv instead — see cli/README.md.",
@@ -405,6 +410,7 @@ class EnhanceCommand : Callable<Int> {
         // A preset that silently beats an explicit flag is unconventional on a command line, so
         // say so rather than leaving the user to wonder why --cyclist-max-angle did nothing.
         cyclist.roadConditionWarning()?.let { spec.commandLine().err.println(it) }
+        gpxPowerWarning()?.let { spec.commandLine().err.println(it) }
 
         val inputs = files.batchInputs(spec.commandLine().err) ?: return ExitCodes.NO_INPUT
         val collisions =
@@ -437,6 +443,16 @@ class EnhanceCommand : Callable<Int> {
             return ExitCodes.RUNTIME
         }
         return 0
+    }
+
+    /** The rider options `--gpx-power` leaves without effect, when the user typed any of them. */
+    private fun gpxPowerWarning(): String? {
+        if (!useGpxPower) return null
+        val parsed = spec.commandLine().parseResult ?: return null
+        val overridden = RIDER_POWER_OPTIONS.filter { parsed.hasMatchedOption(it) }
+        if (overridden.isEmpty()) return null
+        return "warning: --gpx-power overrides ${overridden.joinToString()}; the recorded power is replayed as it is, " +
+            "so the rider model never runs. Drop --gpx-power to use them."
     }
 
     /** Resolve the nullable flags against their real defaults — see the note on the fields. */
@@ -728,6 +744,20 @@ class EnhanceCommand : Callable<Int> {
                 cyclistPowerProvider = if (useGpxPower) PowerProviderFromData else cyclist.toPowerProvider(),
             )
         return Enhancer.enhanceCourse(physics, options, elevationProvider)
+    }
+
+    private companion object {
+        /** Everything that configures the power model `--gpx-power` replaces. */
+        val RIDER_POWER_OPTIONS =
+            listOf(
+                "--cyclist-model",
+                "--cyclist-power",
+                "--cyclist-cp",
+                "--cyclist-wprime",
+                "--cyclist-harmonics",
+                "--cyclist-pacing",
+                "--cyclist-slew",
+            )
     }
 }
 

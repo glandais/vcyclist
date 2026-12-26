@@ -99,7 +99,8 @@ vcyclist export route.gpx --map map.png --tile-url 'https://{s}.tile.example.org
 `--map` **requires `--tile-url`**: vcyclist ships no default tile source, because choosing one
 means accepting its usage policy. See [`../map/README.md`](../map/README.md).
 
-Framing: `--max-size` (default), or `--width`/`--height`, or `--zoom`; plus `--margin`.
+Framing: `--max-size` (default), or `--width` and `--height` together, or `--zoom` (which wins, with a
+warning); plus `--margin`. `--elevation-map` takes `--max-size` and `--margin` only.
 
 A map tile that cannot be fetched does not fail the export: it is painted grey, and a warning with
 the number of missing tiles goes to stderr — even under `--quiet`. Failed tiles are not cached, so
@@ -128,7 +129,8 @@ One thing worth knowing before choosing `computed`: `<power>` carries no provena
 re-reading the file turns the simulated value into a measured-looking one.
 
 **Not to be confused with `--gpx-power`**, which is about the simulation's input: it replays the
-recorded power instead of applying the rider model.
+recorded power instead of applying the rider model. `enhance` warns on stderr when `--cyclist-model`,
+`--cyclist-power` or another option of that model is given with it, since they have no effect.
 
 Only `enhance` has the option. `export` never simulates, so its `computed` would always be empty.
 The same three spellings reach the JS façade (`writeGpx(path, writeExtensions, powerSource)`) and
@@ -287,7 +289,7 @@ It becomes load-bearing when a provider reacts to terrain, which is what it is r
 
 `:engine` used to ship a minimal `EngineCli` (`enhance <in> [-o <out>] [--start-time …]`),
 removed in task g18. `vcyclist enhance <in> --gpx <out> --start-time …` is the direct
-replacement, with the same exit codes.
+replacement, with the same exit codes. `-o` is refused with a pointer to the options that write files.
 
 ## Exit codes
 

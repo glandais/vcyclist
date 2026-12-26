@@ -202,6 +202,64 @@ class CliContractTest {
         assertEquals(emptyList(), wrong)
     }
 
+    // ---- AB32: options without effect ----------------------------------------
+
+    @Test
+    fun `the output folder option is refused, since nothing was ever written there`() {
+        val input = gpx("ride.gpx").path
+        for (args in listOf(arrayOf("enhance", input), arrayOf("export", input, "--csv", File(work, "x.csv").path))) {
+            val result = run(*args, "-o", File(work, "out").path)
+
+            assertEquals(ExitCodes.USAGE, result.code, result.err)
+            assertContains(result.err, "--gpx")
+            assertFalse("--output" in run(args[0], "--help").out)
+        }
+    }
+
+    private fun map(vararg options: String): Run =
+        run(
+            "export",
+            gpx("ride.gpx").path,
+            "--map",
+            File(work, "m.png").path,
+            "--tile-url",
+            "http://127.0.0.1:1/{z}/{x}/{y}.png",
+            "--cache",
+            File(work, "cache").path,
+            *options,
+        )
+
+    @Test
+    fun `width and height go together`() {
+        for (option in listOf("--width", "--height")) {
+            val result = map(option, "300")
+
+            assertEquals(ExitCodes.USAGE, result.code, "$option: ${result.err}")
+            assertContains(result.err, "--width and --height")
+            assertFalse(File(work, "m.png").exists())
+        }
+        assertEquals(0, map("--width", "300", "--height", "200").code)
+    }
+
+    @Test
+    fun `a framing option that loses is named`() {
+        assertContains(map("--zoom", "10", "--width", "300", "--height", "200").err, "--zoom overrides --width and --height")
+
+        val csvOnly = run("export", gpx("ride.gpx").path, "--csv", File(work, "x.csv").path, "--zoom", "10")
+        assertEquals(0, csvOnly.code, csvOnly.err)
+        assertContains(csvOnly.err, "--zoom")
+    }
+
+    @Test
+    fun `replaying recorded power names the rider options it overrides`() {
+        val input = gpx("ride.gpx").path
+        val result = run("enhance", input, "--gpx-power", "--cyclist-power", "200", "--cyclist-pacing")
+        assertContains(result.err, "--gpx-power overrides --cyclist-power, --cyclist-pacing")
+
+        assertFalse("overrides" in run("enhance", input, "--gpx-power").err)
+        assertFalse("overrides" in run("enhance", input, "--cyclist-power", "200").err)
+    }
+
     // ---- AB66: help ----------------------------------------------------------
 
     @Test

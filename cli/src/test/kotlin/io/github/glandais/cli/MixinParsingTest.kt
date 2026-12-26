@@ -384,9 +384,7 @@ class MixinParsingTest {
     }
 
     @Test
-    fun `case 15 — output and cache folders have defaults and are overridable`() {
-        assertEquals(File("output"), parse().files.output)
-        assertEquals(File("/tmp/out"), parse("-o", "/tmp/out").files.output)
+    fun `case 15 — the cache folder is overridable`() {
         assertEquals(File("/tmp/cache"), parse("--cache", "/tmp/cache").files.cache)
     }
 }

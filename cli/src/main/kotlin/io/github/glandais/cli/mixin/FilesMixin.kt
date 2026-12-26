@@ -4,7 +4,7 @@ import picocli.CommandLine
 import java.io.File
 
 /**
- * Input files and output location, shared by every subcommand.
+ * Input files and tile cache, shared by every subcommand.
  *
  * [collectGpxFiles] walks directories recursively and keeps only `.gpx` files. It **returns**
  * the list and reports problems to the caller rather than logging and calling `System.exit` from
@@ -12,11 +12,24 @@ import java.io.File
  * surprising.
  */
 class FilesMixin {
+    /**
+     * Exists only to explain itself, like `enhance --xlsx`. It was advertised as the output folder
+     * and nothing ever read it: a script that passed it believed files were written there. There is
+     * nothing to wire it to either, since every format already names its own file or folder.
+     */
     @field:CommandLine.Option(
         names = ["-o", "--output"],
-        description = ["Output folder (default: \${DEFAULT-VALUE})"],
+        hidden = true,
+        description = ["Not supported; use --gpx, --csv, --json or --fit."],
     )
-    var output: File = File("output")
+    var output: File? = null
+
+    /** Why `-o` is refused, or `null` when it was not given. */
+    fun outputRefusal(): String? =
+        output?.let {
+            "-o/--output is not supported: it never wrote anything. Name each output instead, for example " +
+                "--gpx <file>; with several inputs each one is a folder. See cli/README.md."
+        }
 
     @field:CommandLine.Option(
         names = ["--cache"],
@@ -63,7 +76,4 @@ class FilesMixin {
                 file.listFiles()?.sortedBy { it.name }?.forEach { collect(it, found, onSkipped) }
         }
     }
-
-    /** `{output}/{gpx name without extension}`, created on demand. */
-    fun outputFolderFor(gpxFile: File): File = File(output, gpxFile.name.removeSuffix(".gpx").removeSuffix(".GPX")).also { it.mkdirs() }
 }
