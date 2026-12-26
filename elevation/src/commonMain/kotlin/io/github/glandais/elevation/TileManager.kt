@@ -40,7 +40,10 @@ class TileManager(
             cache.get(tileCoords)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: Exception) {
+        } catch (e: Throwable) {
+            // Not `Exception`: a JavaScript `fetch` that fails rejects with a native `TypeError`,
+            // which Kotlin/JS sees as a bare Throwable.
+            if (e is Error) throw e
             // A cancelled job can surface as something else (a fetcher wrapping it): ask the job.
             currentCoroutineContext().ensureActive()
             unreadable.remember(tileCoords, e)

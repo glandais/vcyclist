@@ -75,7 +75,7 @@ internal class UnreadableTiles(
     /** Remembers [tc] as unreadable because of [error], records it, and answers it as no data. */
     suspend fun remember(
         tc: TileCoordinates,
-        error: Exception,
+        error: Throwable,
     ): Tile {
         val failure = TileFailure(urlTemplate, tc, error.message ?: error::class.simpleName ?: "error")
         mutex.withLock { entries[tc] = Entry(failure, now() + retryAfterMs) }
