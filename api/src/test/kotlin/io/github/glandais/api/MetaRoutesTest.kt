@@ -37,6 +37,15 @@ class MetaRoutesTest {
         }
 
     @Test
+    fun `an operation with one format answers it whatever the Accept`() =
+        apiTest {
+            // Only /enhance and /export declare 406 in the contract.
+            val response = createClient {}.get("/api/v1/health") { header(HttpHeaders.Accept, "text/csv") }
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
+            assertTrue(isJson(response))
+        }
+
+    @Test
     fun `version reports the contract constant and the engine build`() =
         apiTest { client ->
             val version = client.get("/api/v1/version").body<VersionDto>()

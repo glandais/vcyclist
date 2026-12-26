@@ -167,7 +167,7 @@ The slugs below are the documentation of those URNs.
 | <a id="invalid-gpx"></a>`invalid-gpx` | 400 | the GPX does not parse (even after repair, when on) |
 | <a id="not-found"></a>`not-found` | 404 | no such route |
 | <a id="method-not-allowed"></a>`method-not-allowed` | 405 | |
-| <a id="not-acceptable"></a>`not-acceptable` | 406 | `Accept` names no format the route serves |
+| <a id="not-acceptable"></a>`not-acceptable` | 406 | `/enhance` and `/export` without `?format=`: `Accept` names no format they serve. The other operations have one format and ignore `Accept` |
 | <a id="payload-too-large"></a>`payload-too-large` | 413 | body over the size limit (by `Content-Length` or while reading a chunked body) |
 | <a id="too-many-points"></a>`too-many-points` | 413 | over the track-point, simulated-point or elevation-point limit |
 | <a id="unsupported-media-type"></a>`unsupported-media-type` | 415 | |

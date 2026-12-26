@@ -354,6 +354,13 @@ class EnhanceRoutesTest {
         }
 
     @Test
+    fun `format=summary wins over an Accept that names another format`() =
+        apiTest {
+            val plain = createClient {}
+            enhanced(plain.postGpx("/api/v1/enhance?format=summary", GpxFixtures.SAMPLE_GPX) { header(HttpHeaders.Accept, "text/csv") })
+        }
+
+    @Test
     fun `Accept negotiates the format when the query does not`() =
         apiTest {
             val plain = createClient {}

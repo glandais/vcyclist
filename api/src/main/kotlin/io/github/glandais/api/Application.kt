@@ -13,6 +13,7 @@ import io.github.glandais.api.routes.exportRoutes
 import io.github.glandais.api.routes.gpxRoutes
 import io.github.glandais.api.routes.mapRoutes
 import io.github.glandais.api.routes.metaRoutes
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.serialization.kotlinx.json.json
@@ -23,6 +24,7 @@ import io.ktor.server.plugins.callid.CallId
 import io.ktor.server.plugins.callid.callIdMdc
 import io.ktor.server.plugins.calllogging.CallLogging
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.plugins.contentnegotiation.ContentTypeWithQuality
 import io.ktor.server.plugins.cors.routing.CORS
 import io.ktor.server.plugins.statuspages.StatusPages
 import io.ktor.server.routing.route
@@ -61,6 +63,10 @@ fun Application.module(
 
     install(ContentNegotiation) {
         json(ApiJson)
+        // A DTO is always answered as JSON. The one negotiation is `resolveOutputFormat`, before any
+        // computation: left to itself, the plugin would read `Accept` again once the ride is
+        // simulated and answer 406 to `?format=summary`, or to a route with a single format.
+        accept { _, _ -> listOf(ContentTypeWithQuality(ContentType.Application.Json)) }
     }
     install(StatusPages) {
         configureProblems()
