@@ -207,7 +207,7 @@ class CyclistMixin {
      * Case-insensitive [PowerModel] parsing, accepting the hyphenated CLI spelling.
      *
      * [PowerModel.FROM_DATA] is rejected on purpose: replaying recorded power is what
-     * `--gpx-power-source` selects, and accepting it here as well would give one behaviour two
+     * `--gpx-power` selects, and accepting it here as well would give one behaviour two
      * spellings. The catalog still lists it — it is a real provider — so [CLI_MODELS] names the
      * subset this option accepts rather than the enum standing in for it.
      */
@@ -217,7 +217,7 @@ class CyclistMixin {
             if (parsed == null || parsed !in CLI_MODELS) {
                 throw CommandLine.TypeConversionException(
                     "expected one of ${CLI_MODELS.map { it.id }} but was '$value'" +
-                        if (parsed == PowerModel.FROM_DATA) " (use --gpx-power-source instead)" else "",
+                        if (parsed == PowerModel.FROM_DATA) " (use --gpx-power instead)" else "",
                 )
             }
             return parsed

@@ -281,6 +281,14 @@ class MixinParsingTest {
     }
 
     @Test
+    fun `case 05i — from_data points at the option that replays recorded power`() {
+        val err = StringWriter()
+        CommandLine(Harness()).setErr(PrintWriter(err)).execute("--cyclist-model", "from_data")
+        // `--gpx-power-source` picks what the written GPX carries; it replays nothing.
+        assertContains(err.toString(), "(use --gpx-power instead)")
+    }
+
+    @Test
     fun `case 05f — the slew limiter wraps whatever provider was chosen`() {
         assertEquals(0.0, parse().cyclist.maxSlewWPerS, "off unless asked for")
         assertTrue(parse().cyclist.toPowerProvider() is PowerProviderConstant)
