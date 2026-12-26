@@ -1,5 +1,15 @@
-import { fieldDefinitions, type FieldDefinitionDto } from '@glandais/vcyclist-engine';
+import {
+    fieldDefinitions,
+    type FieldDefinitionDto,
+    type PointFieldProp,
+} from '@glandais/vcyclist-engine';
 import type { CategoryConfig, DemoFieldDefinition } from '~/types';
+
+/**
+ * Fields the engine stores in another unit than the one its catalogue announces: `grade` is a
+ * fraction (0.08) labelled `%`. Converted here, for display only.
+ */
+const DISPLAY_SCALE: Partial<Record<PointFieldProp, number>> = { grade: 100 };
 
 /**
  * Reconstructs the nested category → fields structure that the demo UI expects from
@@ -31,6 +41,7 @@ function getFieldConfig(): Record<string, CategoryConfig> {
             categoryName: d.categoryName,
             notSelectable: d.notSelectable,
             anglesInRadians: d.anglesInRadians,
+            displayScale: DISPLAY_SCALE[d.prop] ?? 1,
             color: 'rgba(255, 0, 0, 0.8)',
         };
         cat.fields[d.prop] = fieldDef;

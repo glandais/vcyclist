@@ -484,7 +484,7 @@ export function useChart(
             const data: (number | null)[] = [];
             for (let i = 0; i < pointCount; i++) {
                 const value = getField(path, i, fieldKey);
-                data.push(value);
+                data.push(value * fieldDef.displayScale);
             }
 
             const axisId = category.axis;

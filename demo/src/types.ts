@@ -9,6 +9,8 @@ export interface DemoFieldDefinition {
     categoryName: string;
     notSelectable: boolean;
     anglesInRadians: boolean;
+    /** Multiplies the engine's value so that what is drawn is in {@link unit}. */
+    displayScale: number;
     color: string;
 }
 
