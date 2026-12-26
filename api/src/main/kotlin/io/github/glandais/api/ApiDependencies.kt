@@ -19,8 +19,7 @@ class ApiDependencies(
 ) {
     companion object {
         /** The real collaborators, configured from [config]. */
-        @Suppress("UNUSED_PARAMETER")
         fun production(config: ApiConfig): ApiDependencies =
-            ApiDependencies(elevation = ElevationGateway(), tileFetcher = HttpTileFetcher())
+            ApiDependencies(elevation = ElevationGateway(cacheSize = config.demCacheTiles), tileFetcher = HttpTileFetcher())
     }
 }

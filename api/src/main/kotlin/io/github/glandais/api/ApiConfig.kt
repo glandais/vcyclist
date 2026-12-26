@@ -1,5 +1,6 @@
 package io.github.glandais.api
 
+import io.github.glandais.elevation.ElevationProviderConfig
 import java.io.File
 import java.net.URI
 import java.net.URISyntaxException
@@ -26,6 +27,8 @@ import java.net.URISyntaxException
  *   bounds a render's heap at `4 · maxMapPixels²` bytes
  * @property maxMapDemTiles DEM tiles a terrain map may read, estimated from its frame before
  *   rendering: a frame wider than that at the requested DEM zoom is 400 `invalid-option`
+ * @property demCacheTiles decoded DEM tiles kept in memory by each tier of a DEM provider (see
+ *   `ElevationGateway`): 1 MiB a tile for Mapterhorn, 256 KiB for IGN. Not a limit on requests
  * @property mapTileUrlTemplate tile server for tiled maps; `null` disables them (503). An http(s) URL
  *   with `{z}`, `{x}`, `{y}` and optionally `{s}`; any other placeholder is refused here, without
  *   quoting the URL, which can carry a key
@@ -43,6 +46,7 @@ data class ApiConfig(
     val corsOrigins: List<String> = emptyList(),
     val maxMapPixels: Int = 4096,
     val maxMapDemTiles: Int = 1024,
+    val demCacheTiles: Int = ElevationProviderConfig().cacheSize,
     val mapTileUrlTemplate: String? = null,
     val cacheDir: File = File(System.getProperty("java.io.tmpdir"), "vcyclist-api"),
 ) {
@@ -56,6 +60,7 @@ data class ApiConfig(
         require(computeConcurrency > 0) { "computeConcurrency must be positive, was $computeConcurrency" }
         require(maxMapPixels > 0) { "maxMapPixels must be positive, was $maxMapPixels" }
         require(maxMapDemTiles > 0) { "maxMapDemTiles must be positive, was $maxMapDemTiles" }
+        require(demCacheTiles > 0) { "demCacheTiles must be positive, was $demCacheTiles" }
         mapTileUrlTemplate?.let(::requireTileUrlTemplate)
     }
 
@@ -138,6 +143,9 @@ data class ApiConfig(
                     envOf("MAX_MAP_DEM_TILES")?.let {
                         parse("${ENV_PREFIX}MAX_MAP_DEM_TILES", it, String::toIntOrNull)
                     } ?: defaults.maxMapDemTiles,
+                demCacheTiles =
+                    envOf("DEM_CACHE_TILES")?.let { parse("${ENV_PREFIX}DEM_CACHE_TILES", it, String::toIntOrNull) }
+                        ?: defaults.demCacheTiles,
                 mapTileUrlTemplate = envOf("MAP_TILE_URL") ?: defaults.mapTileUrlTemplate,
                 cacheDir = envOf("CACHE_DIR")?.let(::File) ?: defaults.cacheDir,
             )

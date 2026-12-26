@@ -131,7 +131,7 @@ object FlatTerrariumTiles {
  * from [tileFetcher] — by default none at all.
  */
 fun offlineDependencies(tileFetcher: TileFetcher = TileFetcher { null }): ApiDependencies =
-    ApiDependencies(elevation = ElevationGateway(FlatTerrariumTiles.fetcherFor), tileFetcher = tileFetcher)
+    ApiDependencies(elevation = ElevationGateway(fetcherFor = FlatTerrariumTiles.fetcherFor), tileFetcher = tileFetcher)
 
 /** Asserts [response] is a problem document of [slug] with [status], and returns it. */
 suspend fun assertProblem(

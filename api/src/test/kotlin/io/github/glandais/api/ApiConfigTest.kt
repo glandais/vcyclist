@@ -27,6 +27,12 @@ class ApiConfigTest {
     }
 
     @Test
+    fun `the DEM cache size is read`() {
+        assertEquals(20, fromEnv("DEM_CACHE_TILES" to "20").demCacheTiles)
+        assertFailsWith<IllegalArgumentException> { fromEnv("DEM_CACHE_TILES" to "0") }
+    }
+
+    @Test
     fun `the usual tile templates are accepted`() {
         val templates =
             listOf(

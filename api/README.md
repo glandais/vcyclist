@@ -44,6 +44,7 @@ command line (which win).
 | CORS origins (comma-separated, `*` allowed) | `VCYCLIST_API_CORS_ORIGINS` | none — CORS off |
 | max width or height of a map, pixels | `VCYCLIST_API_MAX_MAP_PIXELS` | 4 096 |
 | max DEM tiles a terrain map may read | `VCYCLIST_API_MAX_MAP_DEM_TILES` | 1 024 |
+| DEM tiles each tier of a DEM provider keeps in memory (see below) | `VCYCLIST_API_DEM_CACHE_TILES` | 100 |
 | tile server of `/map/tiles` (`{z}/{x}/{y}` template, `{s}` allowed; checked at startup) | `VCYCLIST_API_MAP_TILE_URL` | none — `/map/tiles` answers 503 |
 | scratch directory (map tile cache, temporary PNGs) | `VCYCLIST_API_CACHE_DIR` | `${java.io.tmpdir}/vcyclist-api` |
 
@@ -210,6 +211,10 @@ Every response echoes `X-Request-Id` (or generates one), which the logs carry.
   keeps the tile server's rate whatever the concurrency. A cold IGN ride (~20 s of fetching per
   130 km) no longer holds the next request on the same source; only `COMPUTE_CONCURRENCY` bounds
   how many run at once.
+- DEM memory is bounded: the providers kept are each source's at its default zoom, plus the two
+  last used at another zoom, and every IGN zoom falls back to the same Mapterhorn one. Each tier
+  holds up to `DEM_CACHE_TILES` decoded tiles, 1 MiB each for Mapterhorn and 256 KiB for IGN: with
+  the default, about 350 MiB at most. A zoom that was released starts again with an empty cache.
 - A map is rendered in memory, up to `4 · MAX_MAP_PIXELS²` bytes per concurrent render.
 
 ## Defaults
