@@ -203,4 +203,23 @@ class BridgeDeckStepTest {
         assertEquals((18.0 + input.elevation(i)) / 2, out.elevation(i - 1), 1e-6)
         assertEquals((15.0 + input.elevation(i)) / 2, out.elevation(i + 1), 1e-6)
     }
+
+    /** AB42: a station between 179.9999° and -179.9999° is on the antimeridian, not in Africa. */
+    @Test
+    fun `stations take the short way across the antimeridian`() {
+        val p = Path(2)
+        val lons = doubleArrayOf(179.9998, -179.9997)
+        for (i in 0 until 2) {
+            p.setLatitude(i, -16.8 * MathConstants.DEG_TO_RAD)
+            p.setLongitude(i, lons[i] * MathConstants.DEG_TO_RAD)
+        }
+        p.computeDerivedData()
+        val stations = alongTrackStations(p, 5.0)
+        assertTrue(stations.size > 8, "${stations.size} stations")
+        for ((k, s) in stations.withIndex()) {
+            assertTrue(s.longitude in -180.0..180.0, "station $k at ${s.longitude}")
+            val d = Distance.haversine(LatLon(-16.8, lons[0]), LatLon(s.latitude, s.longitude))
+            assertEquals(5.0 * k, d, 1e-3, "station $k at ${s.longitude}")
+        }
+    }
 }

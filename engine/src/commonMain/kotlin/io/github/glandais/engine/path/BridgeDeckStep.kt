@@ -70,10 +70,26 @@ internal fun alongTrackStations(
         out +=
             LatLon(
                 path.latitudeDeg(j) + (path.latitudeDeg(j + 1) - path.latitudeDeg(j)) * u,
-                path.longitudeDeg(j) + (path.longitudeDeg(j + 1) - path.longitudeDeg(j)) * u,
+                longitudeBetween(path.longitudeDeg(j), path.longitudeDeg(j + 1), u),
             )
     }
     return out
+}
+
+/** The longitude at [u] from [lon1] to [lon2], degrees, the short way round: across ±180° if need be. */
+private fun longitudeBetween(
+    lon1: Double,
+    lon2: Double,
+    u: Double,
+): Double {
+    val delta = lon2 - lon1
+    if (delta in -180.0..180.0) return lon1 + delta * u
+    val lon = lon1 + (if (delta > 0.0) delta - 360.0 else delta + 360.0) * u
+    return when {
+        lon > 180.0 -> lon - 360.0
+        lon < -180.0 -> lon + 360.0
+        else -> lon
+    }
 }
 
 /** Where [s] falls between path points [j] and `j + 1`, clamped to `0..1`. */
