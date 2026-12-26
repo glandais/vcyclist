@@ -53,17 +53,18 @@ class MapSpace(
      * Longitude → pixel X.
      *
      * Clamped to `maxPixels - 1` at the eastern edge, so a point at
-     * exactly +180° lands inside the image rather than one pixel past it.
+     * exactly +180° lands inside the image rather than one pixel past it, and to `0` at the western
+     * one: a frame's margin may reach past −180°, where there is no map and no tile.
      */
     fun lonToX(
         lon: Double,
         zoom: Int,
     ): Double {
         val mp = maxPixels(zoom)
-        return minOf(mp * (lon + 180.0) / 360.0, mp - 1.0)
+        return (mp * (lon + 180.0) / 360.0).coerceIn(0.0, mp - 1.0)
     }
 
-    /** Latitude → pixel Y. Latitude is clamped to the Mercator limits first. */
+    /** Latitude → pixel Y. Latitude is clamped to the Mercator limits first, Y to the image. */
     fun latToY(
         lat: Double,
         zoom: Int,
@@ -72,7 +73,7 @@ class MapSpace(
         val clamped = lat.coerceIn(MIN_LAT, MAX_LAT)
         val sinLat = sin(Math.toRadians(clamped))
         val log = ln((1.0 + sinLat) / (1.0 - sinLat))
-        return minOf(mp * (0.5 - log / (4.0 * PI)), mp - 1.0)
+        return (mp * (0.5 - log / (4.0 * PI))).coerceIn(0.0, mp - 1.0)
     }
 
     /** Pixel X → longitude. */

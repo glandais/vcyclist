@@ -617,4 +617,15 @@ class TileMapProducerTest {
         val differing = plain.indices.count { plain[it] != dense[it] }
         assertTrue(differing <= 2 * changes, "$differing of ${plain.size} columns differ, for $changes colour changes")
     }
+
+    /** Audit AB52. */
+    @Test
+    fun `no tile west of the world is asked for`() {
+        val fetcher = RecordingFetcher()
+        val map =
+            TileMapProducer(cacheDir, fetcher, MissingTilePolicy.FAIL)
+                .createTileMap(outputFile(), listOf(pathOf(-16.80 to -179.95, -16.85 to -179.99)), urlPattern, width = 512, height = 512)
+        assertEquals(emptyList(), fetcher.requested.filter { "/-" in it })
+        assertEquals(0, map.missingTileCount)
+    }
 }

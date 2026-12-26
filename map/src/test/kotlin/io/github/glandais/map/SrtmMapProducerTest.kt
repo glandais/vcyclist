@@ -250,4 +250,18 @@ class SrtmMapProducerTest {
         assertEquals(SrtmMapProducer.terrainColor(0.0), SrtmMapProducer.terrainColor(-1.0))
         assertEquals(SrtmMapProducer.terrainColor(1.0), SrtmMapProducer.terrainColor(2.0))
     }
+
+    /** Audit AB52. */
+    @Test
+    fun `a track at the western edge of the world renders`() {
+        val sampler = tiltedPlane()
+        val lons = mutableListOf<Double>()
+        val recording =
+            ElevationSampler { points ->
+                lons += points.map { it.longitude }
+                sampler.sample(points)
+            }
+        SrtmMapProducer(recording).createSrtmMap(outputFile(), listOf(pathOf(-16.80 to -179.95, -16.85 to -179.999)), maxSize = 256)
+        assertTrue(lons.min() >= -180.0, "asked the DEM for longitude ${lons.min()}")
+    }
 }
