@@ -28,6 +28,33 @@ class GpxRealWorldFilesTest {
             .points
             .single()
 
+    // --- <time> -------------------------------------------------------------------------
+
+    @Test
+    fun timeWithoutZoneIsUtc() {
+        val tenOClock = 1_714_557_600_000L
+        for (text in listOf(
+            "2024-05-01T10:00:00Z",
+            "2024-05-01T10:00:00",
+            "2024-05-01 10:00:00",
+            "2024-05-01T10:00",
+            "2024-05-01T10:00Z",
+            "2024-05-01T12:00:00+0200",
+            "2024-05-01T12:00:00+02:00",
+            "2024-05-01T10:00:00.0000000000Z",
+        )) {
+            assertEquals(tenOClock, parsePoint(point("<time>$text</time>")).timeEpochMs, text)
+        }
+        assertEquals(tenOClock + 250, parsePoint(point("<time>2024-05-01T10:00:00.25</time>")).timeEpochMs)
+    }
+
+    @Test
+    fun timeThatIsNotADateStaysAbsent() {
+        for (text in listOf("yesterday", "2024-05-01", "2024-13-01T10:00:00", "10:00:00", "2024-05-01T10:00:00+2")) {
+            assertNull(parsePoint(point("<time>$text</time>")).timeEpochMs, text)
+        }
+    }
+
     // --- DOCTYPE ------------------------------------------------------------------------
 
     @Test

@@ -484,19 +484,29 @@ object GpxParser {
     }
 
     /**
-     * Parse an ISO-8601 instant into epoch milliseconds. Returns null on parse failure
-     * — a malformed `<time>` is skipped rather than failing the whole parse.
+     * Parse a `<time>` into epoch milliseconds. Returns null when it is not a date and time: a
+     * malformed `<time>` is skipped rather than failing the whole parse.
+     *
+     * [Instant] wants a complete RFC 3339 text; [LENIENT_TIME] then takes what files really carry.
+     * **No zone means UTC**: `xsd:dateTime` makes the zone optional, and GPX 1.1 says its times
+     * are in UTC.
      */
     private fun parseTimeIsoToMs(text: String): Long? =
-        try {
-            Instant.parse(text).toEpochMilliseconds()
-        } catch (e: IllegalArgumentException) {
-            null
-        } catch (e: Throwable) {
-            // Any other Throwable raised by Instant.parse on malformed input → swallow,
-            // invalid `<time>` tags are simply skipped.
-            null
-        }
+        (Instant.parseOrNull(text) ?: LENIENT_TIME.matchEntire(text)?.let(::normalisedInstant))?.toEpochMilliseconds()
+
+    private fun normalisedInstant(match: MatchResult): Instant? {
+        val (date, minutes, seconds, fraction, zone, offsetHours, offsetMinutes) = match.destructured
+        val offset =
+            if (zone.isEmpty() || zone.equals("Z", ignoreCase = true)) "Z" else "$offsetHours:${offsetMinutes.ifEmpty { "00" }}"
+        return Instant.parseOrNull("${date}T$minutes${seconds.ifEmpty { ":00" }}${fraction.take(1 + MAX_FRACTION_DIGITS)}$offset")
+    }
+
+    /** `T` or a space, optional seconds, optional zone, and an offset with or without its colon. */
+    private val LENIENT_TIME =
+        Regex("""(\d{4}-\d{2}-\d{2})[Tt ](\d{2}:\d{2})(:\d{2})?(\.\d+)?(Z|z|([+-]\d{2}):?(\d{2})?)?""")
+
+    /** [Instant] stops at the nanosecond. */
+    private const val MAX_FRACTION_DIGITS = 9
 
     private class ExtensionsAccumulator(
         var heartRate: Int? = null,
