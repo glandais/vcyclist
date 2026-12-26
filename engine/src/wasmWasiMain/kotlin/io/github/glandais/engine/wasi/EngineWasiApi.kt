@@ -773,7 +773,7 @@ fun vcTileGeometryJson(): Int =
 
 /**
  * Detected climbs as a JSON array of `ClimbDto`-shaped objects — `detectClimbs` and
- * `detectClimbsWithOptions` in one export, the six scalars of the latter becoming the fields of
+ * `detectClimbsWithOptions` in one export, the seven scalars of the latter becoming the fields of
  * the options object.
  */
 @WasmExport

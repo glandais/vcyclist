@@ -117,7 +117,7 @@ internal val PARITY_TABLE: List<ParityEntry> =
             "detectClimbsWithOptions",
             "vcDetectClimbsJson",
             ParityDecision.RESHAPED,
-            "same export: the six scalars become the fields of the options object",
+            "same export: the seven scalars become the fields of the options object",
         ),
         ParityEntry(
             "analyzeRacingLine",

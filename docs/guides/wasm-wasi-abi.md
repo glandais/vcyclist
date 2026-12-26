@@ -361,9 +361,8 @@ number too large for an `f64` (`1e999`) are refused — and nest at most 64 leve
 
 - **An absent field means the engine's default.** The defaults are read from the engine itself,
   never restated, so they cannot drift from what the JVM and JS builds do.
-- **An unknown field is an error** (`-3`), and the message names it. This is the one deliberate
-  difference with the JavaScript façade, and it goes the right way: a typo in `massKg` must not
-  silently simulate the default rider.
+- **An unknown field is an error** (`-3`), and the message names it, as with the JavaScript façade's DTOs:
+  a typo in `massKg` must not silently simulate the default rider.
 
 ### `vcEnhance` — options
 
@@ -433,13 +432,13 @@ Up to five optional sub-objects; each is the matching JS DTO, field for field.
   ```json
   {"bridgeDecks":"unavailable","bridgeDecksApplied":0,"bridgeDecksDropped":0,
    "tunnels":"applied","tunnelsApplied":2,"tunnelsDropped":0,"warnings":[],
-   "terrain":{"ignLidarHdKm":0.0,"mapterhornMeasuredKm":0.0,"mapterhornKm":0.0,"otherKm":41.7,
+   "terrain":{"ignLidarHdKm":0.0,"mapterhornMeasuredKm":41.7,"mapterhornKm":0.0,"otherKm":0.0,
               "noDataKm":0.0,"fallbackAfterErrorKm":0.0,"failedTiles":0}}
   ```
 
-  `terrain` is `null` without `fixElevation`. On this door the host's tiles are one layer whose
-  template the catalogue does not know, so they are counted as `otherKm` (or `noDataKm` where the
-  host had none): the provenance of a WASI read is the host's to know.
+  `terrain` is `null` without `fixElevation`. On this door it follows the `source` declared to
+  `vcSetElevationConfig` (Mapterhorn when none was), which the host is trusted to serve, with
+  `noDataKm` where it had no tile.
 
   Statuses are `not-run`, `unavailable`, `no-coverage`, `none-found`, `applied` and `fetch-failed`.
   `warnings` holds one English sentence per outcome that is knowingly wrong or depends on the
@@ -462,8 +461,8 @@ its meaning. One value did move: omitting `power.power` now yields
 250 W. The CLI always used 280 W for the same unconfigured rider; the two are now the same number
 because they read the same constant.
 
-Unknown keys remain an error (`-3`), and the allowlist is derived from the catalog, so it cannot
-drift from what the engine accepts.
+Unknown keys remain an error (`-3`), and tests compare each allowlist with the JS façade's and with the
+option catalog, so a missing key fails the build.
 
 ### `vcAnalyzeRacingLineJson` — options and answer
 
@@ -483,15 +482,13 @@ call answering "no", so the return value is its byte length, not an error code.
 
 ```json
 {"minMinClimbElevationM": 10, "maxMinClimbElevationM": 35, "minClimbElevationRatio": 100,
- "minGradePercent": 3, "maxDiffRealGrade": 1.3, "booster": 1.3}
+ "minGradePercent": 3, "maxDiffRealGrade": 1.3, "booster": 1.3, "maxAnalysisPoints": 3000}
 ```
 
-The six parameters of the JS `detectClimbsWithOptions`, under the same names. Omit the object
+The seven parameters of the JS `detectClimbsWithOptions`, under the same names. Omit the object
 entirely (length `0`) for `detectClimbs`' defaults.
 
-> `ClimbOptions` actually has **seven** properties. The seventh, `maxAnalysisPoints` (default
-> `3000` — the O(n²) guard), is not tunable here and is **rejected as an unknown key**, on this door
-> and on the JS one. Step S4 of [`surface-alignment.md`](../tasks/surface-alignment.md) adds it.
+`maxAnalysisPoints` guards the detector's O(n²) cost.
 
 ### `vcWriteGpx` / `vcWriteGpxTracks` — options
 
@@ -528,11 +525,11 @@ has one string, so a host wanting distinct names per track writes them itself.
 ### `vcPathToCsv` / `vcPathToJson` — options
 
 ```json
-{"separator": ",", "unitsInHeader": true, "decimals": null}
+{"separator": ",", "unitsInHeader": true, "decimals": null, "lineSeparator": "\n"}
 {"pretty": false, "decimals": null, "includeMeta": true}
 ```
 
-`separator` takes its first character only.
+`separator` takes its first character only. An empty `separator` or `lineSeparator` means the default.
 
 ### `vcPathToFit` / `vcPathsToFit` — payload
 
@@ -595,7 +592,7 @@ and a JVM test fails the build if a JS export ever appears without a decision he
 | `enhance` | `vcEnhance` | synchronous, not a `Promise` |
 | `enhanceWithCourse` | `vcEnhanceWithCourse` | the five DTOs become sub-objects of one payload |
 | `detectClimbs` | `vcDetectClimbsJson` | no options object means the defaults |
-| `detectClimbsWithOptions` | `vcDetectClimbsJson` | same export; the six scalars become fields |
+| `detectClimbsWithOptions` | `vcDetectClimbsJson` | same export; the seven scalars become fields |
 | `analyzeRacingLine` | `vcAnalyzeRacingLineJson` | JSON report; `NaN` slots arrive as `null` |
 | `pathToCsv`, `pathToJson` | `vcPathToCsv`, `vcPathToJson` | arguments moved into the options |
 | `dominantHeadwindAzimuth` | `vcDominantHeadwindAzimuth` | ported |

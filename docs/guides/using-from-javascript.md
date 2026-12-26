@@ -330,7 +330,7 @@ value would only create a second place for it to be wrong.
 
 `analyzeRacingLine` returns the racing-line report **without** applying it — corner spans,
 curvature before and after, the corridor, the solver's convergence. It returns `null` when there
-is nothing to analyse, and `NaN` slots arrive as `null`.
+is nothing to analyse. A per-point slot that could not be computed is `NaN`.
 
 `dominantHeadwindAzimuth` returns the wind direction that makes a course hardest on average. It
 says nothing about wind *speed*. It returns `NaN` when the question has no answer — fewer than

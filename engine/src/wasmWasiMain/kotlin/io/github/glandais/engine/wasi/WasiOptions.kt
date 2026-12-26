@@ -39,7 +39,7 @@ import kotlin.math.PI
  *    out here would be a second source of truth that drifts silently — the same reasoning that
  *    made `:cli` derive its defaults rather than restate them.
  *
- * The one deliberate difference with the JS façade: an **unknown key is an error**, not a shrug.
+ * An **unknown key is an error**, as with the JS façade's DTOs, not a shrug.
  * See [requireOnly] for why.
  */
 
