@@ -281,4 +281,22 @@ class ClimbDetectorTest {
         assertEquals(withBound, withoutBound)
         assertEquals(100, withBound.single().endIndex)
     }
+
+    @Test
+    fun `case 17 — a climb before a stronger one is kept`() {
+        // 3 km at 3.3 %, 2.5 km flat, 10 km at 10 %. Seen from the foot of the first climb, the best
+        // span runs to the last summit, so de-overlapping used to drop that start altogether.
+        val elevations = DoubleArray(156)
+        for (i in 1 until elevations.size) {
+            elevations[i] =
+                elevations[i - 1] +
+                when {
+                    i <= 30 -> 3.3
+                    i <= 55 -> 0.0
+                    else -> 10.0
+                }
+        }
+        val climbs = ClimbDetector.detect(profile(elevations))
+        assertEquals(listOf(0 to 30, 55 to 155), climbs.map { it.startIndex to it.endIndex })
+    }
 }

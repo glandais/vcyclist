@@ -24,9 +24,11 @@ import kotlin.math.pow
  *    stops two real climbs either side of a descent from being reported as one long mediocre
  *    climb.
  *
- * 3. **Greedy de-overlap.** Sort all candidates by score descending, repeatedly take the best
- *    one and discard every candidate overlapping it, until none are left. So a climb is never
- *    contained in, nor straddles, another.
+ * 3. **Greedy de-overlap.** Keep the best-scoring candidate, search again what it leaves free, and
+ *    repeat until nothing qualifies. A starting point *before* the kept climb whose best span ran
+ *    into it gets the best span that ends before it instead: dropping it with its span used to lose
+ *    every climb ridden ahead of a stronger one. The threshold of step 1 does not move between
+ *    rounds. So a climb is never contained in, nor straddles, another.
  *
  * 4. **Order.** Results are returned in path order, not score order.
  *
@@ -78,12 +80,7 @@ object ClimbDetector {
         // about it. `sourceIndex` maps back to the caller's path.
         val profile = Profile.of(path, options.maxAnalysisPoints)
 
-        val candidates =
-            (0 until profile.size).mapNotNull { i ->
-                bestCandidateFrom(profile, i, minClimbElevation, options)
-            }
-
-        return dedupeByScore(candidates)
+        return keepBestSpans(profile, minClimbElevation, options)
             .sortedBy { it.startIndex }
             .map { it.toClimb(path, profile) }
     }
@@ -137,7 +134,8 @@ object ClimbDetector {
     }
 
     /**
-     * Highest-scoring climb starting at [i], or `null` if no span from [i] qualifies.
+     * Highest-scoring climb starting at [i] and ending at [lastIndex] or before, or `null` if no such
+     * span qualifies.
      *
      * Walks forward accumulating positive and negative elevation — the running totals are what
      * make this O(n) per starting point rather than O(n²).
@@ -145,6 +143,7 @@ object ClimbDetector {
     private fun bestCandidateFrom(
         profile: Profile,
         i: Int,
+        lastIndex: Int,
         minClimbElevation: Double,
         options: ClimbOptions,
     ): Candidate? {
@@ -158,7 +157,7 @@ object ClimbDetector {
         var bestScore = 0.0
         var best: Candidate? = null
 
-        for (j in (i + 1) until profile.size) {
+        for (j in (i + 1)..lastIndex) {
             val endDist = profile.distance[j]
             val endEle = profile.elevation[j]
 
@@ -203,19 +202,37 @@ object ClimbDetector {
     }
 
     /**
-     * Greedily keep the best-scoring candidate and drop everything overlapping it, repeating
-     * until nothing is left. Note that the chosen candidate is itself removed by the overlap
-     * test, which is why it is collected before the sweep.
+     * Step 3 of the algorithm: keep the best-scoring candidate, then update the others around it.
+     *
+     * Only the starts *before* the kept climb whose span reaches it need a new search, bounded to end
+     * ahead of it. Everywhere else the first answer still stands: a span that ends before the kept
+     * climb was already the best over a wider range, and a start past it never looked backwards.
      */
-    private fun dedupeByScore(candidates: List<Candidate>): List<Candidate> {
-        val remaining = candidates.sortedByDescending { it.score }.toMutableList()
+    private fun keepBestSpans(
+        profile: Profile,
+        minClimbElevation: Double,
+        options: ClimbOptions,
+    ): List<Candidate> {
+        val candidates =
+            Array(profile.size) { i ->
+                bestCandidateFrom(profile, i, profile.size - 1, minClimbElevation, options)
+            }
         val kept = mutableListOf<Candidate>()
-        while (remaining.isNotEmpty()) {
-            val best = remaining.first()
+        while (true) {
+            // On a tie the earliest start wins.
+            val best = candidates.asSequence().filterNotNull().maxByOrNull { it.score } ?: return kept
             kept.add(best)
-            remaining.removeAll { it.overlaps(best) }
+            for (i in 0..best.endIndex) {
+                val candidate = candidates[i] ?: continue
+                if (candidate.endIndex < best.startIndex) continue
+                candidates[i] =
+                    if (i < best.startIndex) {
+                        bestCandidateFrom(profile, i, best.startIndex - 1, minClimbElevation, options)
+                    } else {
+                        null
+                    }
+            }
         }
-        return kept
     }
 
     private fun Candidate.toClimb(
@@ -272,11 +289,5 @@ object ClimbDetector {
         val positiveElevationM: Double,
         val negativeElevationM: Double,
         val climbingDistanceM: Double,
-    ) {
-        /** True when this candidate shares any point with [other], or fully contains it. */
-        fun overlaps(other: Candidate): Boolean =
-            (other.startIndex <= startIndex && startIndex <= other.endIndex) ||
-                (other.startIndex <= endIndex && endIndex <= other.endIndex) ||
-                (startIndex <= other.startIndex && other.endIndex <= endIndex)
-    }
+    )
 }
