@@ -79,9 +79,13 @@ import kotlin.wasm.unsafe.withScopedMemoryAllocator
  * negative sentinel — [WasiAbi.ERR_GENERIC] (-1) with a message in [vcLastError],
  * [WasiAbi.ERR_UNKNOWN_HANDLE] (-2), [WasiAbi.ERR_INVALID_ARGUMENT] (-3),
  * [WasiAbi.ERR_UNSUPPORTED] (-4). Exports returning a `Double` return the same codes as a
- * `Double` (`-1.0`, `-2.0`, …), which is unambiguous because every quantity they carry is
- * non-negative — except [vcDominantHeadwindAzimuth], where the whole azimuth circle is a valid
- * answer and the sentinel is `NaN`, exactly as on the JS side.
+ * `Double` (`-1.0`, `-2.0`, …). That is unambiguous for distances, durations and ascents, which are
+ * never negative, but **not** for [vcPathElevationLoss], [vcPathElevationLossFiltered],
+ * [vcPathReportedElevationLoss], [vcPathLatitudeDeg], [vcPathLongitudeDeg] and [vcGetField]: a
+ * descent of 2 m *is* `-2.0`. Check their arguments instead of their answer: a handle for which
+ * [vcPathSize] is not negative, a point index below that size and a field index of the catalogue
+ * cannot fail. Only [vcDominantHeadwindAzimuth] and its list form answer `NaN`, exactly as on the
+ * JS side; giving the others that sentinel would change the ABI, hence its version.
  *
  * **Options** travel as one UTF-8 JSON object per call, pulled the same way as any other input:
  * pass its byte length, or `0` for "all defaults". The field names are the JS DTOs' field names
@@ -352,7 +356,10 @@ fun vcPathDurationMs(handle: Int): Double = guardedDouble { requirePath(handle).
 @WasmExport
 fun vcPathElevationGain(handle: Int): Double = guardedDouble { requirePath(handle).elevationGain }
 
-/** Cumulated descent in meters, or a negative error code as a `Double`. */
+/**
+ * Cumulated descent in meters, NEGATIVE by convention — so an error code cannot be told from a
+ * value here: check the handle with [vcPathSize]. Same for the two descents below.
+ */
 @WasmExport
 fun vcPathElevationLoss(handle: Int): Double = guardedDouble { requirePath(handle).elevationLoss }
 

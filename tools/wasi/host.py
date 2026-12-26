@@ -216,6 +216,11 @@ class VcyclistHost:
             raise WasiCallFailed(name, int(value), self.last_error())
         return value
 
+    def _signed(self, name: str, handle: int) -> float:
+        """A quantity that is negative by convention: -2.0 is a value, so check the handle instead."""
+        self.size(handle)
+        return float(self._call(name, handle))
+
     def total_distance(self, handle: int) -> float:
         return self._double("vcPathTotalDistance", handle)
 
@@ -226,8 +231,8 @@ class VcyclistHost:
         return self._double("vcPathElevationGain", handle)
 
     def elevation_loss(self, handle: int) -> float:
-        """Negative by convention, so it is read raw rather than through the sentinel check."""
-        return float(self._call("vcPathElevationLoss", handle))
+        """Negative by convention, see _signed."""
+        return self._signed("vcPathElevationLoss", handle)
 
     def elevation_gain_filtered(self, handle: int) -> float:
         """Ascent with the hysteresis dead band applied, or NaN when the stage did not run.
@@ -237,8 +242,8 @@ class VcyclistHost:
         return float(self._call("vcPathElevationGainFiltered", handle))
 
     def elevation_loss_filtered(self, handle: int) -> float:
-        """Negative by convention, or NaN. Read raw for both reasons."""
-        return float(self._call("vcPathElevationLossFiltered", handle))
+        """Negative by convention, or NaN."""
+        return self._signed("vcPathElevationLossFiltered", handle)
 
     def reported_elevation_gain(self, handle: int) -> float:
         """What to show a human: dead-banded when measured, the raw sum otherwise."""
@@ -246,7 +251,7 @@ class VcyclistHost:
 
     def reported_elevation_loss(self, handle: int) -> float:
         """Negative by convention."""
-        return float(self._call("vcPathReportedElevationLoss", handle))
+        return self._signed("vcPathReportedElevationLoss", handle)
 
     def elevation_corrections(self, handle: int) -> Optional[dict]:
         """What the elevation corrections did (bridge decks, tunnels), or None for a path that

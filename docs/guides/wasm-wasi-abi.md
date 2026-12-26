@@ -154,10 +154,17 @@ sentinel. The codes are `WasiAbi.kt`'s, and `tools/wasi/host.py` asserts each of
 | `-3` | `ERR_INVALID_ARGUMENT` | a length, an index, a mode or a JSON option is out of range or unknown |
 | `-4` | `ERR_UNSUPPORTED` | the capability exists in the API but not on this target. Nothing returns it since w12 — it stays reserved |
 
-Exports returning a `Double` return the same codes as a `Double` (`-2.0`, …), which is
-unambiguous because every quantity they carry is non-negative. The single exception is
-`vcDominantHeadwindAzimuth`, where the whole azimuth circle is a valid answer: it returns **NaN**
-instead, for an unknown handle as well as for a course with no answer.
+Exports returning a `Double` return the same codes as a `Double` (`-2.0`, …). For
+`vcPathTotalDistance`, `vcPathDurationMs` and the ascents that is unambiguous: they are never
+negative. It is **ambiguous** for the exports whose value can be: `vcPathElevationLoss`,
+`vcPathElevationLossFiltered`, `vcPathReportedElevationLoss`, `vcPathLatitudeDeg`,
+`vcPathLongitudeDeg` and `vcGetField`. A descent of 2 m *is* `-2.0`, so never test their answer for
+`< 0`. Check the arguments first: these exports cannot fail for a handle whose `vcPathSize` is not
+negative, a point index below that size, and a field index taken from `vcFieldDefinitionsJson`.
+
+`vcDominantHeadwindAzimuth` and `vcDominantHeadwindAzimuthOfTracks`, where the whole azimuth circle
+is a valid answer, return **NaN** instead, for an unknown handle as well as for a course with no
+answer.
 
 `vcLastError()` pushes the last message through `write_output` and returns its length. It never
 fails, and it is **not** cleared by a successful call: a host that ignores a sentinel and asks
