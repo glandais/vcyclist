@@ -122,4 +122,15 @@ class PathWithoutTimeTest {
     fun `case 07 — an empty path survives it`() {
         assertEquals(0, Path(0).withoutTime().size)
     }
+
+    @Test
+    fun `case 06 — the filtered ascent and descent are carried through`() {
+        val source = timedPath()
+        source.reportElevation(1.0, -0.5)
+
+        val stripped = source.withoutTime()
+
+        assertEquals(1.0, stripped.reportedElevationGain, "clearing the clock changed the reported ascent")
+        assertEquals(-0.5, stripped.reportedElevationLoss)
+    }
 }

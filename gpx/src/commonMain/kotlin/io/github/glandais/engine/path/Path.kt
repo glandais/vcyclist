@@ -196,7 +196,8 @@ class Path(
      * come back as zero** — `computeDerivedData` reads speed off the clock, and there is no longer
      * a clock. Geometry (position, elevation, `distance`, `grade`, `bearing`) is preserved exactly,
      * and fields no derivation touches — power, heart rate, cadence, temperature — are carried
-     * through untouched.
+     * through untouched. So are the filtered ascent and descent ([reportedElevationGain]): they
+     * measure the elevations, which do not change.
      *
      * ## What the result is
      *
@@ -213,6 +214,9 @@ class Path(
             out.setTime(i, 0.0)
         }
         out.computeDerivedData()
+        // After computeDerivedData, whose resetStats clears both.
+        out.elevationGainFiltered = elevationGainFiltered
+        out.elevationLossFiltered = elevationLossFiltered
         return out
     }
 
