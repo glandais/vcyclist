@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class BikeTest {
@@ -62,5 +63,30 @@ class BikeTest {
         assertEquals(EngineConstants.DEFAULT_INERTIA_REAR, b.inertiaRear)
         assertEquals(EngineConstants.DEFAULT_WHEEL_RADIUS_M, b.wheelRadiusM)
         assertEquals(EngineConstants.DEFAULT_DRIVETRAIN_EFFICIENCY, b.efficiency)
+    }
+
+    @Test
+    fun parameters_no_ride_can_have_are_rejected() {
+        val invalid =
+            listOf<Pair<String, () -> Any>>(
+                "crr = -1.0" to { Bike(crr = -1.0) },
+                "crr = Double.NaN" to { Bike(crr = Double.NaN) },
+                "inertiaFront = -0.1" to { Bike(inertiaFront = -0.1) },
+                "inertiaRear = Double.NaN" to { Bike(inertiaRear = Double.NaN) },
+                "wheelRadiusM = 0.0" to { Bike(wheelRadiusM = 0.0) },
+                "wheelRadiusM = Double.NaN" to { Bike(wheelRadiusM = Double.NaN) },
+                "efficiency = 0.0" to { Bike(efficiency = 0.0) },
+                "efficiency = 1.1" to { Bike(efficiency = 1.1) },
+                "efficiency = Double.NaN" to { Bike(efficiency = Double.NaN) },
+                "maxPedalingLeanAngleDeg = -1.0" to { Bike(maxPedalingLeanAngleDeg = -1.0) },
+                "maxPedalingLeanAngleDeg = Double.NaN" to { Bike(maxPedalingLeanAngleDeg = Double.NaN) },
+            )
+        for ((what, build) in invalid) assertFailsWith<IllegalArgumentException>(what) { build() }
+    }
+
+    @Test
+    fun the_bounds_themselves_are_accepted() {
+        // 90 (or more) disables the pedal-strike cut-off.
+        Bike(crr = 0.0, inertiaFront = 0.0, inertiaRear = 0.0, efficiency = 1.0, maxPedalingLeanAngleDeg = 120.0)
     }
 }

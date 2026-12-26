@@ -12,7 +12,10 @@ import kotlin.math.tan
  * @param cd Aerodynamic drag coefficient (dimensionless)
  * @param frontalAreaM2 Frontal area for aerodynamic calculations (m²)
  * @param maxLeanAngleDeg Maximum lean angle in degrees for cornering
- * @param maxSpeedKmH Maximum speed capability in km/h
+ * @param maxSpeedKmH Maximum speed capability in km/h, at least the 2 km/h the simulation never rides
+ *   below ([EngineConstants.MINIMAL_SPEED])
+ * @throws IllegalArgumentException for a value no ride can have: not finite, a mass, braking or lean
+ *   angle that is not positive, a lean angle past 90°, a negative drag coefficient or area
  */
 data class Cyclist(
     val massKg: Double = EngineConstants.DEFAULT_CYCLIST_MASS_KG,
@@ -22,6 +25,17 @@ data class Cyclist(
     val maxLeanAngleDeg: Double = EngineConstants.DEFAULT_MAX_LEAN_ANGLE_DEG,
     val maxSpeedKmH: Double = EngineConstants.DEFAULT_MAX_SPEED_KMH,
 ) {
+    init {
+        require(massKg > 0.0 && massKg.isFinite()) { "massKg must be > 0, got $massKg" }
+        require(maxBrakeG > 0.0 && maxBrakeG.isFinite()) { "maxBrakeG must be > 0, got $maxBrakeG" }
+        require(cd >= 0.0 && cd.isFinite()) { "cd must be >= 0, got $cd" }
+        require(frontalAreaM2 >= 0.0 && frontalAreaM2.isFinite()) { "frontalAreaM2 must be >= 0, got $frontalAreaM2" }
+        require(maxLeanAngleDeg > 0.0 && maxLeanAngleDeg <= 90.0) { "maxLeanAngleDeg must be in (0, 90], got $maxLeanAngleDeg" }
+        require(maxSpeedKmH / 3.6 >= EngineConstants.MINIMAL_SPEED && maxSpeedKmH.isFinite()) {
+            "maxSpeedKmH must be >= 2, got $maxSpeedKmH"
+        }
+    }
+
     /** Tangent of the max lean angle — used in cornering physics (`v_max² = g·R·tan(θ)`). */
     val tanMaxLeanAngle: Double get() = tan(maxLeanAngleDeg * PI / 180.0)
 

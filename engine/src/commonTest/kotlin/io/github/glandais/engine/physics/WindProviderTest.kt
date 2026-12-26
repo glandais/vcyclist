@@ -5,6 +5,7 @@ import io.github.glandais.engine.path.Path
 import kotlin.math.PI
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
@@ -90,5 +91,16 @@ class WindProviderTest {
         assertEquals(0.0, provider.wind(c, path, 0).speedMS, 0.0)
         assertEquals(1.0, provider.wind(c, path, 1).speedMS, 0.0)
         assertEquals(2.0, provider.wind(c, path, 2).speedMS, 0.0)
+    }
+
+    @Test
+    fun a_wind_without_a_usable_speed_or_direction_is_rejected() {
+        assertFailsWith<IllegalArgumentException> { Wind(-1.0, 0.0) }
+        assertFailsWith<IllegalArgumentException> { Wind(Double.NaN, 0.0) }
+        assertFailsWith<IllegalArgumentException> { Wind(Double.POSITIVE_INFINITY, 0.0) }
+        assertFailsWith<IllegalArgumentException> { Wind(5.0, Double.NaN) }
+        // Any finite angle is a direction: callers wrap past 2π and below 0.
+        Wind(5.0, -PI)
+        Wind(5.0, 3.0 * PI)
     }
 }

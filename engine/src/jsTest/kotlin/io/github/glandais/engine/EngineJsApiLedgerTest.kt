@@ -387,6 +387,15 @@ class EngineJsApiLedgerTest {
             }
         }
 
+    @Test
+    fun `a wind without a direction is refused at the call, not simulated as NaN`() {
+        // Not awaited on purpose: the throw must come from the call itself, outside the promise.
+        val noDirection = js("({ windSpeed: 5 })").unsafeCast<WindDto>()
+        assertFailsWith<IllegalArgumentException>("WindDto") {
+            enhanceWithCourse(parseGpx(spiral()), null, null, noDirection, null, null)
+        }
+    }
+
     // ── R27/R28 — the elevation door ─────────────────────────────────────────────────────────
 
     @Test

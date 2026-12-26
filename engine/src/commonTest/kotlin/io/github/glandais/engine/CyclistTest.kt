@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.math.tan
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class CyclistTest {
@@ -69,5 +70,35 @@ class CyclistTest {
         assertEquals(Cyclist.DEFAULT.frontalAreaM2, c.frontalAreaM2)
         assertEquals(Cyclist.DEFAULT.maxLeanAngleDeg, c.maxLeanAngleDeg)
         assertEquals(Cyclist.DEFAULT.maxSpeedKmH, c.maxSpeedKmH)
+    }
+
+    @Test
+    fun parameters_no_ride_can_have_are_rejected() {
+        val invalid =
+            listOf<Pair<String, () -> Any>>(
+                "massKg = Double.NaN" to { Cyclist(massKg = Double.NaN) },
+                "massKg = 0.0" to { Cyclist(massKg = 0.0) },
+                "massKg = -80.0" to { Cyclist(massKg = -80.0) },
+                "massKg = Double.POSITIVE_INFINITY" to { Cyclist(massKg = Double.POSITIVE_INFINITY) },
+                "maxBrakeG = 0.0" to { Cyclist(maxBrakeG = 0.0) },
+                "maxBrakeG = Double.NaN" to { Cyclist(maxBrakeG = Double.NaN) },
+                "cd = -0.1" to { Cyclist(cd = -0.1) },
+                "cd = Double.NaN" to { Cyclist(cd = Double.NaN) },
+                "frontalAreaM2 = -0.5" to { Cyclist(frontalAreaM2 = -0.5) },
+                "frontalAreaM2 = Double.NaN" to { Cyclist(frontalAreaM2 = Double.NaN) },
+                "maxLeanAngleDeg = 0.0" to { Cyclist(maxLeanAngleDeg = 0.0) },
+                "maxLeanAngleDeg = 91.0" to { Cyclist(maxLeanAngleDeg = 91.0) },
+                "maxLeanAngleDeg = Double.NaN" to { Cyclist(maxLeanAngleDeg = Double.NaN) },
+                "maxSpeedKmH = -3.0" to { Cyclist(maxSpeedKmH = -3.0) },
+                "maxSpeedKmH = 0.0" to { Cyclist(maxSpeedKmH = 0.0) },
+                "maxSpeedKmH = 1.9" to { Cyclist(maxSpeedKmH = 1.9) },
+                "maxSpeedKmH = Double.NaN" to { Cyclist(maxSpeedKmH = Double.NaN) },
+            )
+        for ((what, build) in invalid) assertFailsWith<IllegalArgumentException>(what) { build() }
+    }
+
+    @Test
+    fun the_bounds_themselves_are_accepted() {
+        Cyclist(cd = 0.0, frontalAreaM2 = 0.0, maxLeanAngleDeg = 90.0, maxSpeedKmH = 2.0)
     }
 }

@@ -13,6 +13,9 @@ import kotlin.math.tan
  * @param efficiency Drivetrain efficiency (0..1, dimensionless)
  * @param maxPedalingLeanAngleDeg Lean angle (°) past which the rider stops pedalling for pedal
  *   clearance — see [EngineConstants.DEFAULT_MAX_PEDALING_LEAN_ANGLE_DEG]. 90 disables it.
+ * @throws IllegalArgumentException for a value no bike can have: a negative or non-finite rolling
+ *   resistance or inertia, a wheel radius that is not positive, an efficiency outside `(0, 1]`, a
+ *   negative pedalling lean angle
  */
 data class Bike(
     val crr: Double = EngineConstants.DEFAULT_CRR,
@@ -22,6 +25,15 @@ data class Bike(
     val efficiency: Double = EngineConstants.DEFAULT_DRIVETRAIN_EFFICIENCY,
     val maxPedalingLeanAngleDeg: Double = EngineConstants.DEFAULT_MAX_PEDALING_LEAN_ANGLE_DEG,
 ) {
+    init {
+        require(crr >= 0.0 && crr.isFinite()) { "crr must be >= 0, got $crr" }
+        require(inertiaFront >= 0.0 && inertiaFront.isFinite()) { "inertiaFront must be >= 0, got $inertiaFront" }
+        require(inertiaRear >= 0.0 && inertiaRear.isFinite()) { "inertiaRear must be >= 0, got $inertiaRear" }
+        require(wheelRadiusM > 0.0 && wheelRadiusM.isFinite()) { "wheelRadiusM must be > 0, got $wheelRadiusM" }
+        require(efficiency > 0.0 && efficiency <= 1.0) { "efficiency must be in (0, 1], got $efficiency" }
+        require(maxPedalingLeanAngleDeg >= 0.0) { "maxPedalingLeanAngleDeg must be >= 0, got $maxPedalingLeanAngleDeg" }
+    }
+
     /**
      * `tan` of [maxPedalingLeanAngleDeg] — the form the check actually uses, since the lean angle
      * of a point is `atan(v² / (g·R))` and comparing tangents avoids an `atan` per point.
