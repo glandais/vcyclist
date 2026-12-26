@@ -227,4 +227,19 @@ class ExportCommandTest {
         assertTrue(File(work, "out-1.csv").isFile)
         assertTrue(File(work, "out-2.csv").isFile)
     }
+
+    @Test
+    fun `an ISO-8859-1 file keeps its accents`() {
+        val input = File(work, "latin1.gpx")
+        input.writeBytes(
+            (
+                "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\">" +
+                    "<wpt lat=\"45\" lon=\"6\"><name>Col d'Èze été</name></wpt>" +
+                    "<trk><trkseg><trkpt lat=\"45\" lon=\"6\"/><trkpt lat=\"45.001\" lon=\"6\"/></trkseg></trk></gpx>"
+            ).toByteArray(Charsets.ISO_8859_1),
+        )
+        val output = File(work, "utf8.gpx")
+        assertEquals(0, run("export", input.path, "--gpx", output.path).code)
+        assertContains(output.readText(), "Col d'Èze été")
+    }
 }

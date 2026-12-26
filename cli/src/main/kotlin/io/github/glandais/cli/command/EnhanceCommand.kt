@@ -635,7 +635,7 @@ class EnhanceCommand : Callable<Int> {
         val out = spec.commandLine().out
         if (!quiet) out.println("Reading ${input.path}")
 
-        val document = GpxParser.parse(input.readText())
+        val document = GpxParser.parse(input.readBytes())
         val paths = document.tracksAsPaths()
         paths.forEach(::applyRoadWidthOverride)
         require(paths.isNotEmpty()) { "no track with any point" }

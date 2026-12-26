@@ -204,6 +204,33 @@ class GpxRoutesTest {
         }
 
     @Test
+    fun `an ISO-8859-1 body keeps its accents`() =
+        apiTest { client ->
+            val xml =
+                "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?><gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\">" +
+                    "<trk><name>Col d'Èze été</name><trkseg><trkpt lat=\"45\" lon=\"6\"/><trkpt lat=\"45.1\" lon=\"6\"/></trkseg></trk></gpx>"
+            val response =
+                client.post("/api/v1/gpx/parse") {
+                    contentType(MediaTypes.Gpx)
+                    setBody(xml.toByteArray(Charsets.ISO_8859_1))
+                }
+            assertEquals("Col d'Èze été", parsed(response).paths.single().name)
+        }
+
+    @Test
+    fun `impossible coordinates and entity declarations are invalid-gpx`() =
+        apiTest { client ->
+            fun gpx(
+                lat: String,
+                prolog: String = "",
+            ) = "$prolog<gpx version=\"1.1\" xmlns=\"http://www.topografix.com/GPX/1/1\"><trk><trkseg>" +
+                "<trkpt lat=\"$lat\" lon=\"6\"/><trkpt lat=\"45.1\" lon=\"6\"/></trkseg></trk></gpx>"
+            for (body in listOf(gpx("NaN"), gpx("999"), gpx("45", "<!DOCTYPE gpx [<!ENTITY a \"b\">]>"))) {
+                assertProblem(client.raw(body), HttpStatusCode.BadRequest, "invalid-gpx")
+            }
+        }
+
+    @Test
     fun `what is not XML is invalid-gpx`() =
         apiTest { client ->
             assertProblem(client.raw(GpxFixtures.NOT_XML_AT_ALL), HttpStatusCode.BadRequest, "invalid-gpx")

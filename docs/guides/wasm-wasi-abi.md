@@ -123,7 +123,8 @@ and calls `write_output`; the host must copy during the call. The export returns
    and throws. If your `fetch_tile` needs data from the module, fetch it before the call.
 2. **Do not keep a pointer past the end of the callback that handed it out.** The arena is gone.
 
-Text is always UTF-8. JSON payloads follow §9.
+Text is always UTF-8, with one exception: a GPX document goes in as the bytes of its file, and the
+guest works out the encoding (UTF-8, UTF-16, windows-1252 or ISO-8859-15). JSON payloads follow §9.
 
 ## 5. Handles
 

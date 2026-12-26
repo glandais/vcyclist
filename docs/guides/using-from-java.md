@@ -46,6 +46,7 @@ import java.nio.file.Files;
 import java.util.concurrent.CompletableFuture;
 
 String xml = Files.readString(java.nio.file.Path.of("route.gpx"));
+// xml is a String, or better the byte[] of the file: not every GPX is UTF-8.
 Path input = GpxToPathJvm.firstTrackAsPath(GpxParserJvm.parse(xml));
 
 // Physics only — nothing touches the network:

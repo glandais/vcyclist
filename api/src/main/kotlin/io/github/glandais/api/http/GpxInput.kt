@@ -6,6 +6,7 @@ import io.github.glandais.engine.gpx.GpxDocument
 import io.github.glandais.engine.gpx.GpxParser
 import io.github.glandais.engine.gpx.GpxPathKind
 import io.github.glandais.engine.gpx.GpxSegment
+import io.github.glandais.engine.gpx.GpxText
 import io.github.glandais.engine.gpx.GpxTrack
 import io.github.glandais.engine.gpx.GpxXmlRepair
 import io.github.glandais.engine.gpx.segmentsAsPaths
@@ -178,7 +179,7 @@ suspend fun <R> ApplicationCall.receiveGpxUpload(
     val (xml, request) =
         when {
             contentType.match(ContentType.MultiPart.FormData) -> receiveGpxMultipart(requestSerializer, config.maxBodyBytes)
-            GpxBodyTypes.any { contentType.match(it) } -> receiveBoundedBytes(config.maxBodyBytes).decodeToString() to null
+            GpxBodyTypes.any { contentType.match(it) } -> GpxText.decode(receiveBoundedBytes(config.maxBodyBytes)) to null
             else -> throw ApiProblem(
                 ProblemKind.UNSUPPORTED_MEDIA_TYPE,
                 "Content-Type '$contentType' is not accepted: send multipart/form-data, or a raw " +
@@ -255,7 +256,7 @@ private suspend fun <R> ApplicationCall.receiveGpxMultipart(
     }
     val gpxBytes = gpx ?: throw ApiProblem(ProblemKind.INVALID_BODY, "Missing multipart part '${GpxParts.GPX}'")
     val request = requestText?.let { decodeStrict(requestSerializer!!, it) }
-    return gpxBytes.decodeToString() to request
+    return GpxText.decode(gpxBytes) to request
 }
 
 /**

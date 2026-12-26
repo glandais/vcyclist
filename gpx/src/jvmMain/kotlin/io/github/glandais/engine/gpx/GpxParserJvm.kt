@@ -15,3 +15,13 @@ fun parse(
     xml: String,
     repairOnFailure: Boolean = true,
 ): GpxDocument = GpxParser.parse(xml, repairOnFailure)
+
+/**
+ * Java-callable [GpxParser.parse] on the bytes of a file, e.g. `Files.readAllBytes(path)`. Prefer it
+ * to decoding them yourself: not every GPX is UTF-8.
+ */
+@JvmOverloads
+fun parse(
+    bytes: ByteArray,
+    repairOnFailure: Boolean = true,
+): GpxDocument = GpxParser.parse(bytes, repairOnFailure)

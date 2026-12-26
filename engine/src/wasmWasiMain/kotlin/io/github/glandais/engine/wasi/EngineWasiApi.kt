@@ -261,14 +261,15 @@ fun vcReleaseAll(): Int = WasiAbi.releaseAll()
 // ── Parsing ──────────────────────────────────────────────────────────────────────────────────
 
 /**
- * Parse a GPX document of [byteLen] UTF-8 bytes (pulled through `read_input`) and build a path
- * from its first track — `parseGpx`. Returns a positive handle, or a negative error code.
+ * Parse a GPX document of [byteLen] bytes (pulled through `read_input`) and build a path from its
+ * first track — `parseGpx`. Returns a positive handle, or a negative error code. The bytes are
+ * those of the file, UTF-8 or not: `GpxText.decode` works out the encoding.
  */
 @WasmExport
 fun vcParseGpx(byteLen: Int): Int =
     guarded {
         WasiAbi.invalidLengthOrNull(byteLen) ?: run {
-            val doc = GpxParser.parse(readBytesFromHost(byteLen).decodeToString())
+            val doc = GpxParser.parse(readBytesFromHost(byteLen))
             WasiAbi.register(doc.firstTrackAsPath())
         }
     }
@@ -294,7 +295,7 @@ fun vcParseGpxMulti(
 ): Int =
     guarded {
         WasiAbi.invalidLengthOrNull(byteLen) ?: run {
-            val doc = GpxParser.parse(readBytesFromHost(byteLen).decodeToString())
+            val doc = GpxParser.parse(readBytesFromHost(byteLen))
             val paths =
                 when (mode) {
                     0 -> doc.tracksAsPaths()
@@ -312,7 +313,7 @@ fun vcParseGpxMulti(
 fun vcParseGpxWaypointsJson(byteLen: Int): Int =
     guarded {
         WasiAbi.invalidLengthOrNull(byteLen) ?: run {
-            val doc = GpxParser.parse(readBytesFromHost(byteLen).decodeToString())
+            val doc = GpxParser.parse(readBytesFromHost(byteLen))
             writeTextToHost(jsonArray(doc.waypoints.map(::waypointJson)))
         }
     }

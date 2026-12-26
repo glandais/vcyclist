@@ -52,6 +52,12 @@ object GpxParser {
             }
         }
 
+    /** [parse] on the bytes of a file, whose encoding [GpxText.decode] works out. */
+    fun parse(
+        bytes: ByteArray,
+        repairOnFailure: Boolean = true,
+    ): GpxDocument = parse(GpxText.decode(bytes), repairOnFailure)
+
     private fun parseOnce(xml: String): GpxDocument {
         require(!GpxXmlRepair.hasInternalDtdSubset(xml)) {
             "Invalid GPX XML: a DOCTYPE with an internal subset (entity declarations) is not accepted"
