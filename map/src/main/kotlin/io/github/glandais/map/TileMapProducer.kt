@@ -187,6 +187,7 @@ class TileMapProducer(
         try {
             graphics.color = MISSING_TILE_COLOR
             graphics.fillRect(0, 0, map.image.width, map.image.height)
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
 
             val tileSize = map.mapSpace.tileSize
             val iMin = floor(map.getTileI(map.minLon)).toInt()
@@ -206,7 +207,8 @@ class TileMapProducer(
                     }
                     val x = (i.toDouble() * tileSize - map.startX).toInt()
                     val y = (j.toDouble() * tileSize - map.startY).toInt()
-                    graphics.drawImage(tile, x, y, null)
+                    // At its slot's size: an `@2x` source serves 512 px for the same square of ground.
+                    graphics.drawImage(tile, x, y, tileSize, tileSize, null)
                 }
             }
             map.tileCount = total

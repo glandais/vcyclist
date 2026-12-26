@@ -589,4 +589,32 @@ class TileMapProducerTest {
         // A placeholder inside a segment: the whole segments before it stay readable.
         assertTrue(TileCacheKey.of("https://h/tiles/z{z}/{x}/{y}.png").startsWith("h/tiles/h_"))
     }
+
+    /** Audit AB34: a 512 px (@2x) tile covers the same square of ground as a 256 px one. */
+    @Test
+    fun `a high-density tile is drawn on its own square`() {
+        fun halves(size: Int): ByteArray {
+            val image = BufferedImage(size, size, BufferedImage.TYPE_INT_RGB)
+            val g = image.createGraphics()
+            g.color = Color.RED
+            g.fillRect(0, 0, size / 2, size)
+            g.color = Color.BLUE
+            g.fillRect(size / 2, 0, size / 2, size)
+            g.dispose()
+            return ByteArrayOutputStream().also { ImageIO.write(image, "png", it) }.toByteArray()
+        }
+
+        fun topRow(size: Int): List<Int> {
+            val map =
+                TileMapProducer(File(cacheDir, "$size"), { halves(size) })
+                    .createTileMap(outputFile(), listOf(pathOf(45.0 to 6.0, 45.2 to 6.3)), urlPattern, zoom = 11)
+            return (0 until map.width).map { map.image.getRGB(it, 2) }
+        }
+        val plain = topRow(256)
+        val dense = topRow(512)
+        // Interpolation may blend the column on each side of a colour change; nothing else moves.
+        val changes = plain.indices.count { it > 0 && plain[it] != plain[it - 1] }
+        val differing = plain.indices.count { plain[it] != dense[it] }
+        assertTrue(differing <= 2 * changes, "$differing of ${plain.size} columns differ, for $changes colour changes")
+    }
 }
