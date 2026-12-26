@@ -343,7 +343,7 @@ says nothing about wind *speed*. It returns `NaN` when the question has no answe
 ```js
 import { newElevationProvider, getElevation, getElevationsAlong } from '@glandais/vcyclist-elevation';
 
-const provider = newElevationProvider({ zoomLevel: 12, cacheSize: 100 });
+const provider = newElevationProvider({ source: 'mapterhorn', zoomLevel: 12, cacheSize: 100 });
 
 const ele  = await getElevation(provider, 45.0, 6.0, true);   // last arg: bilinear interpolation
 const along = await getElevationsAlong(
@@ -355,14 +355,19 @@ const along = await getElevationsAlong(
 );
 ```
 
-`newElevationProvider(null)` uses the defaults: zoom 12, a 100-tile LRU cache, and mapterhorn
-Terrarium tiles at `https://tiles.mapterhorn.com/{z}/{x}/{y}.webp`. The provider is an opaque
-handle — pass it back in, do not reach into it. Reuse one across calls: the tile cache lives on it.
+`newElevationProvider(null)` uses the defaults: IGN's LiDAR HD terrain model at zoom 15 — France
+only, ~3.4 m per pixel, Mapterhorn wherever IGN has no data or cannot be read — and a 100-tile LRU
+cache. Its tiles come from IGN's WMS, which sends CORS headers, so it works in a browser as is. The
+provider is an opaque handle — pass it back in, do not reach into it. Reuse one across calls: the
+tile cache lives on it.
 
-`newElevationProvider({ source: 'ign-lidar-hd' })` reads IGN's LiDAR HD terrain model instead —
-France only, ~3.4 m per pixel, Mapterhorn wherever IGN has no data. The other keys override the
-source's defaults. Its tiles come from IGN's WMS, which sends CORS headers, so it works in a
-browser as is. `elevationAttribution(provider)` returns the `{ text, url }` the source requires
+`newElevationProvider({ source: 'mapterhorn' })` reads Mapterhorn's worldwide Terrarium tiles only,
+at zoom 12: ~30 times fewer bytes. The other keys override the source's defaults.
+
+`newElevationProvider({ tileUrlTemplate: 'https://dem.example.com/{z}/{x}/{y}.webp' })` reads your own
+server. Without a `source` its tiles are Terrarium images, 512 px at zoom 12 unless `tileSize` and
+`zoomLevel` say otherwise, and no other server stands in for them. Name `source: 'ign-lidar-hd'` as
+well for a mirror of IGN's BIL tiles. `elevationAttribution(provider)` returns the `{ text, url }` the source requires
 you to display.
 
 See [`elevation/README.md`](../../elevation/README.md) for attribution and coverage.

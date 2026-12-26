@@ -56,12 +56,19 @@ external interface GetElevationsAlongOptionsDto {
 external interface ElevationProviderConfigDto {
     val zoomLevel: Int?
     val cacheSize: Int?
+
+    /**
+     * Your own tile server. Without a [source] its tiles are Terrarium images, 512 px at zoom 12
+     * unless [tileSize] and [zoomLevel] say otherwise, and nothing stands in for them; with one, they
+     * are in that source's format, and its fallback applies.
+     */
     val tileUrlTemplate: String?
     val tileSize: Int?
 
     /**
-     * An [ElevationSource] id, `"ign-lidar-hd"` (the default) or `"mapterhorn"`: the base the
-     * other fields override, its default zoom and its fallback included.
+     * An [ElevationSource] id, `"ign-lidar-hd"` or `"mapterhorn"`: the base the other fields
+     * override, its default zoom and its fallback included. By default `"ign-lidar-hd"`, or
+     * `"mapterhorn"` when a [tileUrlTemplate] is given.
      */
     val source: String?
 }
@@ -86,7 +93,11 @@ private fun coordsEle(
 @JsExport
 fun newElevationProvider(configDto: ElevationProviderConfigDto?): ElevationProvider {
     configDto?.requireOnlyKeys("ElevationProviderConfigDto", CONFIG_KEYS)
-    val source = configDto?.source?.let { ElevationSource.byId(it) } ?: ElevationSource.DEFAULT
+    // A template alone names a Terrarium server, as it did before IGN became the default: IGN's
+    // encoding, tile size and fallback would all be wrong for it.
+    val source =
+        configDto?.source?.let { ElevationSource.byId(it) }
+            ?: if (configDto?.tileUrlTemplate == null) ElevationSource.DEFAULT else ElevationSource.MAPTERHORN
     val base = source.config(configDto?.zoomLevel)
     val cfg =
         base.copy(

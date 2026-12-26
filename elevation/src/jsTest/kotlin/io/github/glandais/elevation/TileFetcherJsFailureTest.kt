@@ -6,6 +6,7 @@ import kotlin.js.Promise
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
@@ -71,4 +72,23 @@ class TileFetcherJsFailureTest {
             val provider = ElevationProvider(small) { rejected().await() }.withFallback(fallback)
             assertEquals(100.0, provider.getElevation(45.0, 6.0), 0.01)
         }
+
+    /** Audit AB33: a template alone means the Terrarium server it has always meant. */
+    @Test
+    fun aTemplateWithoutASourceIsATerrariumServer() {
+        val dto = js("({ tileUrlTemplate: 'https://dem.invalid/{z}/{x}/{y}.webp' })").unsafeCast<ElevationProviderConfigDto>()
+        val provider = newElevationProvider(dto)
+        assertEquals(TileEncoding.TERRARIUM, provider.config.encoding)
+        assertEquals(512, provider.config.tileSize)
+        assertEquals(12, provider.config.zoomLevel)
+        assertNull(provider.fallback, "no other source may answer for the caller's own server")
+    }
+
+    @Test
+    fun aTemplateWithTheIgnSourceStaysBil() {
+        val dto =
+            js("({ source: 'ign-lidar-hd', tileUrlTemplate: 'https://mirror.invalid/{z}/{x}/{y}.bil' })")
+                .unsafeCast<ElevationProviderConfigDto>()
+        assertEquals(TileEncoding.BIL32, newElevationProvider(dto).config.encoding)
+    }
 }

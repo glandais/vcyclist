@@ -76,11 +76,17 @@ export interface GetElevationsAlongOptionsDto {
 export interface ElevationProviderConfigDto {
     readonly zoomLevel?: number | null;
     readonly cacheSize?: number | null;
+    /**
+     * Your own tile server. Without a `source` its tiles are Terrarium images, 512 px at zoom 12
+     * unless `tileSize` and `zoomLevel` say otherwise, and nothing stands in for them; with one, they
+     * are in that source's format, and its fallback applies.
+     */
     readonly tileUrlTemplate?: string | null;
     readonly tileSize?: number | null;
     /**
-     * An `ElevationSource` id, `"ign-lidar-hd"` (the default) or `"mapterhorn"`: the base the
-     * other fields override, its default zoom and its fallback included.
+     * An `ElevationSource` id, `"ign-lidar-hd"` or `"mapterhorn"`: the base the other fields
+     * override, its default zoom and its fallback included. By default `"ign-lidar-hd"`, or
+     * `"mapterhorn"` when a `tileUrlTemplate` is given.
      */
     readonly source?: ElevationSource | null;
 }
