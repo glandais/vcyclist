@@ -222,7 +222,7 @@ class EnhanceCommand : Callable<Int> {
         description = [
             "Triangular-kernel half-width in metres for the elevation smoother",
             "(default: \${DEFAULT-VALUE}). It decides the gradients the simulation rides,",
-            "and so the duration (17.6% on a switchback climb between 10 and 300 m, ~1%",
+            "and so the duration (17.6%% on a switchback climb between 10 and 300 m, ~1%%",
             "elsewhere); the reported climbing is measured before smoothing and barely",
             "moves. See docs/guides/elevation.md.",
         ],
@@ -286,7 +286,7 @@ class EnhanceCommand : Callable<Int> {
         description = [
             "Ride the optimal trajectory through corners instead of the recorded line.",
             "REWRITES EVERY COORDINATE of the output; the originals are kept in the",
-            "sourceLatitude/sourceLongitude fields. (default: \${DEFAULT-VALUE})",
+            "sourceLatitude/sourceLongitude fields. (default: false)",
         ],
     )
     var racingLine: Boolean? = null

@@ -76,6 +76,34 @@ class MiniJsonTest {
     }
 
     @Test
+    fun `only the numbers JSON allows are accepted`() {
+        for (good in listOf("0", "-0", "0.5", "10", "1e3", "1E+3", "-1.25e-3")) {
+            assertEquals(good.toDouble(), parseJsonObject("""{"a":$good}""").double("a", 9.0), good)
+        }
+        val accepted =
+            listOf("1e999", "-1e999", "01", "-01", "1.", "-", "1e", "1e+", "1.5.2", "1-2").filter { bad ->
+                runCatching { parseJsonObject("""{"a":$bad}""") }.exceptionOrNull() !is IllegalArgumentException
+            }
+        assertEquals(emptyList(), accepted, "accepted, or failed with the wrong exception")
+    }
+
+    @Test
+    fun `a unicode escape takes four hex digits and nothing else`() {
+        val escape = "\\" + "u"
+        assertEquals("A", parseJsonObject("""{"s":"${escape}0041"}""").string("s", ""))
+        assertFailsWith<IllegalArgumentException> { parseJsonObject("""{"s":"${escape}+123"}""") }
+    }
+
+    @Test
+    fun `nesting is bounded, so a hostile payload is an error and not a trap`() {
+        fun nested(depth: Int) = """{"a":${"[".repeat(depth - 1)}${"]".repeat(depth - 1)}}"""
+
+        assertTrue(parseJsonObject(nested(MAX_JSON_DEPTH)).fields.containsKey("a"))
+        assertFailsWith<IllegalArgumentException> { parseJsonObject(nested(MAX_JSON_DEPTH + 1)) }
+        assertFailsWith<IllegalArgumentException> { parseJsonObject(nested(20_000)) }
+    }
+
+    @Test
     fun `non-finite numbers are written as null, since JSON has no NaN`() {
         assertEquals("null", jsonNumber(Double.NaN))
         assertEquals("null", jsonNumber(Double.POSITIVE_INFINITY))
