@@ -12,7 +12,7 @@ Five kinds of document live here, and the distinction is the point:
 
 Anything under `guides/` and `ledgers/` describes the present, whatever language it is in —
 most are English, a few (`kotlin-js-jvm-webp.md`, `kotlin-wasm-wasi.md`,
-`ledgers/surface-coverage.md`) are French. `archive/` is frozen as written, French included,
+`ledgers/surface-coverage.md`, `ledgers/audit-ledger.md`) are French. `archive/` is frozen as written, French included,
 and is never updated to match the code.
 
 ## Guides
@@ -39,6 +39,7 @@ Module-level guides live next to their module: [`cli/README.md`](../cli/README.m
 |---|---|
 | [`ledgers/improvements-ledger.md`](ledgers/improvements-ledger.md) | One row per research-derived improvement (R1…), scored against the code: applied / recommended / deferred / rejected, with the measurement behind each verdict |
 | [`ledgers/surface-coverage.md`](ledgers/surface-coverage.md) | Which of the seven surfaces — core, CLI, JS, WASI, JVM/Java, demo, HTTP — exposes which capability, and where each one is short. Its per-option table is **generated** from `OptionCatalog` (`./gradlew :codegen:generateSurfaceLedger`); the capability table above it is written by hand, because "reachable by a human in the UI" does not derive |
+| [`ledgers/audit-ledger.md`](ledgers/audit-ledger.md) | One row per bug, simplification and feature from the full audit of 2026-12-26 (`ABnn`, `ASnn`, `AFnn`), with its evidence level and status |
 | [`ledgers/build-warnings-ledger.md`](ledgers/build-warnings-ledger.md) | Everything `./gradlew clean build` emits that is not a task line, and what was done about it |
 
 ## Open tasks
