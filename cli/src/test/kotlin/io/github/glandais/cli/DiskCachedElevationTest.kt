@@ -122,6 +122,14 @@ class DiskCachedElevationTest {
         assertEquals(emptyList(), cachedFiles())
     }
 
+    /** Audit AB56. A regular file where the cache folder should be fails for root too, unlike permissions. */
+    @Test
+    fun `a tile that cannot be cached is still read`() {
+        val notAFolder = File(cacheDir, "occupied").apply { writeText("x") }
+        val provider = diskCachedElevationProvider(notAFolder, config, CountingFetch { goodTile })
+        assertEquals(ELEVATION_M, runBlocking { provider.getElevation(46.5, 10.4) }, 1.0)
+    }
+
     /** IGN's answer: [metres] at every pixel as little-endian float32, or `-9999` for no data. */
     private fun bilTile(
         tileSize: Int,

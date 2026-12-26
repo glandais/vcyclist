@@ -33,7 +33,8 @@ import java.security.MessageDigest
  * longer decodes (written by an older version, or damaged) is deleted and fetched once more.
  *
  * Errors stay loud: a fetch or decode failure of a fresh tile throws, and the file being
- * processed fails, rather than yielding elevations that were never corrected.
+ * processed fails, rather than yielding elevations that were never corrected. A tile that cannot be
+ * *written* is not one of them: it was read, and is only downloaded again next time.
  *
  * A WMS source (IGN) puts the whole tile in the query string, so its tiles are filed under a hash
  * of it instead — `{host}/{path}/{sha256(query)}.bil` — or every tile would share one file.
@@ -76,7 +77,7 @@ private fun diskCachedFetcher(
         val fresh = fetchBytes(url)
         // Throws on a body that is not a tile, before anything reaches the disk.
         val tile = decode(fresh, url, config)
-        writeAtomically(cached, fresh)
+        writeQuietly(cached, fresh)
         tile
     }
 }
@@ -103,6 +104,18 @@ private suspend fun decodeOrNull(
     } catch (e: Exception) {
         null
     }
+
+/** The disk is a cache: one that cannot be written costs a download next time, never this ride. */
+private fun writeQuietly(
+    target: File,
+    bytes: ByteArray,
+) {
+    try {
+        writeAtomically(target, bytes)
+    } catch (e: Exception) {
+        // Full disk, read-only folder: the tile is already decoded, and stays in memory.
+    }
+}
 
 /**
  * BatchCalculator fetches up to ten tiles concurrently: write to a private temp file and move it

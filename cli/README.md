@@ -43,7 +43,8 @@ timeline starts at zero, so the absolute start has to be supplied. The same appl
 `--start-time` for GPX, where it is optional.
 
 `--fix-elevation` replaces the recorded elevations with values read from DEM tiles. Tiles land
-under `--cache` and never expire, so only the first run over an area touches the network. If a
+under `--cache` and never expire, so only the first run over an area touches the network; a folder
+that cannot be written costs that saving, not the run. If a
 tile cannot be fetched and no other source can stand in for it, the file **fails** — exit code
 70, with the cause on stderr — rather than writing plausible-looking output whose elevations were
 never corrected (task g34).
