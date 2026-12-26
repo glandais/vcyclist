@@ -13,7 +13,8 @@ import java.io.File
  * @property maxSimulatedPoints points `/enhance` may simulate, across the selected paths, estimated
  *   before simulating from each path's **length** (`Enhancer.densifiedPointBound`): the pipeline
  *   densifies to a point every 2 m first, so two input points 1 000 km apart are half a million
- *   points of 44 doubles each. Above it, 413 `too-many-points`
+ *   points of 44 doubles each. Above it, 413 `too-many-points`. The 1 Hz resample, whose size
+ *   follows the ride's **duration**, is held to the same number
  * @property maxElevationPoints points in one elevation request, above which 413 `too-many-points`
  * @property requestTimeoutMs bound on the *response* time of CPU work (see `ComputeGate`)
  * @property computeConcurrency number of CPU-bound requests computed at once

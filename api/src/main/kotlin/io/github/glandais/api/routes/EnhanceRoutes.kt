@@ -35,7 +35,9 @@ import io.github.glandais.api.service.checkPathCount
 import io.github.glandais.api.service.checkSimulatedPoints
 import io.github.glandais.api.service.demFor
 import io.github.glandais.api.service.enhancePath
+import io.github.glandais.api.service.enhancePaths
 import io.github.glandais.api.service.export
+import io.github.glandais.engine.Enhancer
 import io.github.glandais.engine.path.dominantHeadwindAzimuthDeg
 import io.ktor.http.HttpStatusCode
 import io.ktor.openapi.GenericElement
@@ -58,6 +60,12 @@ private const val POINTS = "points"
 
 /** Default of [POINTS]: a summary is what most callers want, and the points can be large. */
 private const val POINTS_DEFAULT = false
+
+/** `track 2 (name)`: which track a warning is about. */
+private fun trackLabel(
+    index: Int,
+    name: String?,
+): String = "track ${index + 1}" + (name?.let { " ($it)" } ?: "")
 
 /** `POST /enhance` — simulate a ride on each path of a GPX — and `GET /defaults`, what it applies. */
 fun Route.enhanceRoutes() {
@@ -86,7 +94,7 @@ fun Route.enhanceRoutes() {
         if (plan !is OutputPlan.Summary) {
             val body =
                 services.computeGate.run {
-                    val enhanced = input.paths.map { enhancePath(it, settings, dem) }
+                    val enhanced = enhancePaths(input.paths, settings, dem, services.config.maxSimulatedPoints)
                     export(plan, enhanced, inputNames = null, document = input.document)
                 }
             call.respondExport(body)
@@ -94,8 +102,11 @@ fun Route.enhanceRoutes() {
         }
         val tracks =
             services.computeGate.run {
+                // Only the points of the answer are kept from one path to the next.
+                var keptPoints = 0
                 input.paths.mapIndexed { i, path ->
-                    val enhanced = enhancePath(path, settings, dem)
+                    val enhanced = enhancePath(path, settings, dem, services.config.maxSimulatedPoints, keptPoints)
+                    if (withPoints) keptPoints += enhanced.size
                     TrackResultDto(
                         name = input.names[i],
                         summary = enhanced.toSummary(),
@@ -109,10 +120,18 @@ fun Route.enhanceRoutes() {
         // The engine's sentences, unreworded, prefixed with the track they are about.
         val correctionWarnings =
             tracks.flatMapIndexed { i, track ->
-                val label = "track ${i + 1}" + (track.name?.let { " ($it)" } ?: "")
-                track.elevationCorrections.warnings.map { "$label: $it" }
+                track.elevationCorrections.warnings.map { "${trackLabel(i, track.name)}: $it" }
             }
-        call.respond(EnhanceResponse(tracks = tracks, warnings = input.warnings + settings.warnings + correctionWarnings))
+        val resampleWarnings =
+            input.paths.mapIndexedNotNull { i, path ->
+                Enhancer.skippedOnePointPerSecond(path, settings.options)?.let { "${trackLabel(i, input.names[i])}: $it" }
+            }
+        call.respond(
+            EnhanceResponse(
+                tracks = tracks,
+                warnings = input.warnings + settings.warnings + resampleWarnings + correctionWarnings,
+            ),
+        )
     }.describe {
         operationId = "enhance"
         summary = "Simulate a ride on a GPX"

@@ -2,6 +2,8 @@ package io.github.glandais.engine.path
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -236,5 +238,37 @@ class PointPerSecondTest {
         assertEquals(100.0 + 10.0 * 2.0 / 3.0, out.elevation(1), absoluteTolerance = 1e-12)
         // idx 2 : Copy of source[1] → 110
         assertEquals(110.0, out.elevation(2), absoluteTolerance = 1e-12)
+    }
+
+    // --- AB41 : the arrival survives a duplicated last timestamp ---------------
+    @Test
+    fun arrivalIsKeptWhenTheLastTwoTimesAreEqual() {
+        val source = pathWithTimes(longArrayOf(0L, 1000L, 2000L, 2000L))
+        val out = PointPerSecond.computeOnePointPerSecond(source)
+        assertEquals(3, out.size)
+        assertEquals(source.longitude(3), out.longitude(2), "the resampled path stops short of the arrival")
+        assertEquals(130.0, out.elevation(2))
+    }
+
+    // --- AB05 : the size follows the clock, so it is bounded before allocating -
+    @Test
+    fun aClockSpanningDecadesIsRefusedBeforeAllocating() {
+        val e =
+            assertFailsWith<TooManyPointsException> {
+                PointPerSecond.computeOnePointPerSecond(pathWithTimes(longArrayOf(0L, 1_714_550_400_000L)))
+            }
+        assertEquals(1_714_550_401.0, e.points)
+        val source = pathWithTimes(longArrayOf(500L, 9_500L))
+        assertEquals(11, PointPerSecond.computeOnePointPerSecond(source, 11).size)
+        assertFailsWith<TooManyPointsException> { PointPerSecond.computeOnePointPerSecond(source, 10) }
+    }
+
+    // --- AB41 : a clock that goes backwards is refused, not folded over itself -
+    @Test
+    fun aClockThatGoesBackwardsIsRefused() {
+        val backwards = pathWithTimes(longArrayOf(0L, 5_000L, 3_000L, 8_000L))
+        assertFalse(backwards.isClockUsable)
+        val e = assertFailsWith<IllegalArgumentException> { PointPerSecond.computeOnePointPerSecond(backwards) }
+        assertTrue("point 2" in e.message!!, e.message)
     }
 }

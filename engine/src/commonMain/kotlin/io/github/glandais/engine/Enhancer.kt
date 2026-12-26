@@ -6,6 +6,7 @@ import io.github.glandais.engine.path.ElevationStep
 import io.github.glandais.engine.path.Path
 import io.github.glandais.engine.path.PathSimplifier
 import io.github.glandais.engine.path.PointPerSecond
+import io.github.glandais.engine.path.TooManyPointsException
 import io.github.glandais.engine.physics.AeroProviderConstant
 import io.github.glandais.engine.physics.MaxSpeedComputer
 import io.github.glandais.engine.physics.PowerProviderConstant
@@ -56,7 +57,9 @@ import io.github.glandais.engine.trajectory.RacingLine
  *    the racing line replaces every coordinate with an optimised trajectory and is off by default.
  * 6. compute max speeds (cornering + braking).
  * 7. virtualize track (time-stepping simulation).
- * 8. resample to 1 Hz.
+ * 8. resample to 1 Hz — skipped when step 7 did not run and the input has no usable clock
+ *    ([Path.isClockUsable]): there is no second to resample to, and the route would come out as a
+ *    single point. [skippedOnePointPerSecond] says so.
  * 9. annotate W′ balance (Critical Power model) — writes one field, changes no other.
  * 10. elevation gain (D+/D− with a dead band) — annotation, reads `sourceElevation`, moves no point.
  *     Before step 11, on the full-resolution trace; the simplifier carries the figure.
@@ -87,6 +90,28 @@ object Enhancer {
         size: Int,
         distanceM: Double,
     ): Double = size + distanceM / PRE_FIX_SPACING_M + distanceM / REFINE_MAX_DISTANCE_M
+
+    /**
+     * The warning to give a user when [enhanceCourse] on [path] with [options] skips the 1 Hz
+     * resampling they asked for (step 8), `null` when it does not. The one wording of it, for the
+     * doors that carry warnings.
+     */
+    fun skippedOnePointPerSecond(
+        path: Path,
+        options: EnhanceOptions,
+    ): String? =
+        if (path.size > 1 && options.computeOnePointPerSecond && !resamplesToOneHz(path, options)) {
+            "1 Hz resampling skipped: without the simulation it needs recorded times, and this track's are " +
+                "missing or go backwards"
+        } else {
+            null
+        }
+
+    /** Decided on the input path: densifying keeps a clock usable, and the simulation always writes one. */
+    private fun resamplesToOneHz(
+        path: Path,
+        options: EnhanceOptions,
+    ): Boolean = options.computeOnePointPerSecond && (options.virtualizeTrack || path.isClockUsable)
 
     /** Build a [CoursePhysics] from [path] using all default-physics providers (ISA rho, no wind). */
     fun getDefaultCourse(path: Path): CoursePhysics =
@@ -143,11 +168,27 @@ object Enhancer {
      *   "fix if you can" have [enhanceCourseDefault]. The smoother runs regardless.
      * - If [EnhanceOptions.virtualizeTrack] is `true`, max-speed computation is always run
      *   (the simulation needs `speedMax`).
+     * - The 1 Hz resampling throws [TooManyPointsException] past
+     *   [PointPerSecond.DEFAULT_MAX_POINTS]; the overload below takes another bound.
      */
     suspend fun enhanceCourse(
         course: CoursePhysics,
         options: EnhanceOptions = EnhanceOptions.DEFAULT,
         elevationProvider: ElevationProvider? = null,
+    ): Path = enhanceCourse(course, options, elevationProvider, PointPerSecond.DEFAULT_MAX_POINTS)
+
+    /**
+     * As above, with the most points the 1 Hz resampling may produce. [densifiedPointBound] bounds
+     * what a path's **length** costs, before the call; this bounds what its **duration** does, which
+     * is only known once simulated. A server sets both.
+     *
+     * @throws TooManyPointsException when the ride lasts more than [maxOnePerSecondPoints] seconds
+     */
+    suspend fun enhanceCourse(
+        course: CoursePhysics,
+        options: EnhanceOptions,
+        elevationProvider: ElevationProvider?,
+        maxOnePerSecondPoints: Int,
     ): Path {
         require(!options.fixElevation || elevationProvider != null) {
             "fixElevation = true but elevationProvider is null. Pass a provider, or set " +
@@ -200,8 +241,8 @@ object Enhancer {
         }
 
         // Step 8 : 1 Hz resample.
-        if (options.computeOnePointPerSecond) {
-            path = PointPerSecond.computeOnePointPerSecond(path)
+        if (resamplesToOneHz(course.path, options)) {
+            path = PointPerSecond.computeOnePointPerSecond(path, maxOnePerSecondPoints)
         }
 
         // Step 9 : W′ balance. Annotation only — reads `pComputedPower`, writes `wPrimeBalance`,

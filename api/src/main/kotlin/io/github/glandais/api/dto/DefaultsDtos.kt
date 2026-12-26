@@ -44,7 +44,8 @@ data class DefaultsDto(
  * @property maxBodyBytes larger request bodies are 413 `payload-too-large`
  * @property maxTrackPoints more points in the selected paths is 413 `too-many-points`
  * @property maxSimulatedPoints `/enhance` refuses, 413 `too-many-points`, selected paths whose
- *   densified size — input points, plus one every 30 m and every 2 m of their length — exceeds this
+ *   densified size — input points, plus one every 30 m and every 2 m of their length — exceeds this,
+ *   and a path whose 1 Hz resample, one point per second of the ride, does
  * @property maxElevationPoints more points in one elevation request is 413 `too-many-points`
  * @property requestTimeoutMs a computation that has not answered by then is 503 `timeout`
  * @property computeConcurrency computations run at once; the others wait for the timeout

@@ -260,8 +260,9 @@ data class TrackResultDto(
  * `POST /enhance` in `summary` format.
  *
  * @property warnings the repairs applied to the XML, every option the request gave that another
- *   one overrode (a road-condition preset over explicit grip values), and the elevation
- *   corrections that failed or were dropped, per track (`track <n> (<name>): <sentence>`)
+ *   one overrode (a road-condition preset over explicit grip values), and, per track
+ *   (`track <n> (<name>): <sentence>`), a 1 Hz resample skipped for want of recorded times and the
+ *   elevation corrections that failed or were dropped
  */
 @Serializable
 @SerialName("EnhanceResponse")

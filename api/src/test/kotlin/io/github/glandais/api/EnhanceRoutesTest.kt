@@ -467,4 +467,66 @@ class EnhanceRoutesTest {
     ) {
         assertTrue(abs(expected - actual) <= 1e-9 * abs(expected), "$what: expected $expected, was $actual")
     }
+
+    /** A one-track GPX: two points 1.1 km apart, the second [seconds] after the first. */
+    private fun timedGpx(seconds: Long): String {
+        val start = java.time.Instant.parse("2024-05-01T08:00:00Z")
+        return """<?xml version="1.0"?><gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">""" +
+            "<trk><name>t</name><trkseg>" +
+            """<trkpt lat="45.0" lon="6.0"><ele>100</ele><time>$start</time></trkpt>""" +
+            """<trkpt lat="45.01" lon="6.0"><ele>100</ele><time>${start.plusSeconds(seconds)}</time></trkpt>""" +
+            "</trkseg></trk></gpx>"
+    }
+
+    @Test
+    fun `a long recorded clock resampled to 1 Hz is too-many-points`() =
+        apiTest(config = testConfig(maxSimulatedPoints = 5_000)) { client ->
+            val request = """{"options":{"virtualizeTrack":false,"computeOnePointPerSecond":true}}"""
+            val problem =
+                assertProblem(client.enhance(request, gpx = timedGpx(50_000)), HttpStatusCode.PayloadTooLarge, "too-many-points")
+            assertTrue(problem.detail!!.contains("5000"), problem.detail)
+            // The same file without the 1 Hz step, and a shorter ride with it, both fit.
+            enhanced(client.enhance("""{"options":{"virtualizeTrack":false}}""", gpx = timedGpx(50_000)))
+            assertEquals(
+                301,
+                enhanced(client.enhance(request, gpx = timedGpx(300)))
+                    .tracks
+                    .single()
+                    .summary.size,
+            )
+        }
+
+    @Test
+    fun `a crawling simulation resampled to 1 Hz is too-many-points`() =
+        apiTest(config = testConfig(maxSimulatedPoints = 5_000)) { client ->
+            val request = """{"options":{"computeOnePointPerSecond":true},"cyclist":{"maxSpeedKmH":0.1}}"""
+            assertProblem(client.enhance(request, gpx = timedGpx(300)), HttpStatusCode.PayloadTooLarge, "too-many-points")
+        }
+
+    @Test
+    fun `a route without a clock is kept and the skipped 1 Hz step reported`() =
+        apiTest { client ->
+            val request = """{"options":{"virtualizeTrack":false,"computeOnePointPerSecond":true}}"""
+            val result = enhanced(client.enhance(request, gpx = gpxOf(45.0 to 6.0, 45.01 to 6.0)))
+            assertTrue(
+                result.tracks
+                    .single()
+                    .summary.totalDistance > 1_000.0,
+                "${result.tracks.single().summary}",
+            )
+            assertTrue(result.warnings.single().contains("1 Hz"), "${result.warnings}")
+        }
+
+    @Test
+    fun `the 1 Hz limit counts every exported track`() =
+        apiTest(config = testConfig(maxSimulatedPoints = 5_000)) { client ->
+            val request = """{"options":{"virtualizeTrack":false,"computeOnePointPerSecond":true}}"""
+            val one = timedGpx(2_000)
+            val track = one.substring(one.indexOf("<trk>"), one.indexOf("</gpx>"))
+            assertEquals(HttpStatusCode.OK, client.enhance(request, "?format=gpx", one.replace(track, track.repeat(2))).status)
+            val three = client.enhance(request, "?format=gpx", one.replace(track, track.repeat(3)))
+            assertProblem(three, HttpStatusCode.PayloadTooLarge, "too-many-points")
+            // A summary keeps no path: three rides of 2 000 s are three small answers.
+            enhanced(client.enhance(request, gpx = one.replace(track, track.repeat(3))))
+        }
 }

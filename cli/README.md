@@ -34,7 +34,7 @@ vcyclist enhance route.gpx --gpx out.gpx --csv out.csv --start-time 2026-08-01T0
 | `--cache <folder>` | where DEM and map tiles persist between runs (default `~/.vcyclist/cache`) |
 | `--[no-]virtualize` | physics simulation (on) |
 | `--[no-]simplify`, `--simplify-tolerance <m>` | Douglas-Peucker (on, 10 m) |
-| `--[no-]one-point-per-second` | 1 Hz resampling (on) |
+| `--[no-]one-point-per-second` | 1 Hz resampling (on; skipped with a warning under `--no-virtualize` when the track has no `<time>`, or times that go backwards) |
 | `--cyclist-*`, `--bike-*`, `--wind-*` | rider, bike and wind parameters |
 | `-q, --quiet` | print nothing on success |
 

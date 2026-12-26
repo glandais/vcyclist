@@ -13,14 +13,7 @@ const val DEFAULT_COURSE_SPEED_MS: Double = 25.0 / 3.6
  * recording whose clock resynchronised mid-ride both answer `false`.
  */
 val Path.hasUsableClock: Boolean
-    get() {
-        if (size == 0) return false
-        for (i in 1 until size) {
-            // `!(a >= b)` rather than `a < b`: a NaN time is not usable either
-            if (!(time(i) >= time(i - 1))) return false
-        }
-        return time(size - 1) > time(0)
-    }
+    get() = isClockUsable
 
 /**
  * The same path when it [hasUsableClock], otherwise the same geometry ridden at [speedMs]: each

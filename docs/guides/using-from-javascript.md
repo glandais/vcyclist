@@ -125,7 +125,7 @@ The options object (`EnhanceOptionsDto`) is entirely optional, field by field:
 | `fixElevation` | `false` | replace elevations from DEM tiles (network) |
 | `computeMaxSpeeds` | `true` | cornering + braking speed limits |
 | `virtualizeTrack` | `true` | the time-stepping simulation itself |
-| `computeOnePointPerSecond` | `false` | resample the output to 1 Hz |
+| `computeOnePointPerSecond` | `false` | resample the output to 1 Hz; skipped when `virtualizeTrack` is `false` and the path has no usable recorded times |
 | `simplifyEnabled` / `simplifyToleranceM` / `simplifyZExaggeration` | `false` / 10 m / 3 | Douglas-Peucker 3D |
 | `wPrimeBalanceEnabled` / `wPrimeBalanceCriticalPower` / `wPrimeBalanceWPrime` | `true` / 250 W / 20 kJ | the `wPrimeBalance` **output** field |
 | `curvatureEnabled` | `true` | heading-regression curvature; off restores the older windowed estimate |

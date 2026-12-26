@@ -131,6 +131,21 @@ class Path(
         }
     }
 
+    /**
+     * Whether `time` orders the points of a ride: it never goes backwards and the last point is later
+     * than the first. A route (every point at the same instant, or all at `0`) and a recording whose
+     * clock resynchronised mid-ride both answer `false`.
+     */
+    val isClockUsable: Boolean
+        get() {
+            if (size == 0) return false
+            for (i in 1 until size) {
+                // `!(a >= b)` rather than `a < b`: a NaN time is not usable either
+                if (!(time(i) >= time(i - 1))) return false
+            }
+            return time(size - 1) > time(0)
+        }
+
     // ---------- Iteration helpers ---------------------------------------------
 
     val indices: IntRange get() = 0 until size

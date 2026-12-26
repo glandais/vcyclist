@@ -664,6 +664,11 @@ class EnhanceCommand : Callable<Int> {
                 ),
             )
         }
+        paths.forEachIndexed { i, path ->
+            Enhancer.skippedOnePointPerSecond(path, options)?.let {
+                spec.commandLine().err.println("warning: ${input.path} track ${i + 1}: $it")
+            }
+        }
         reportElevationCorrections(input, enhanced, options)
 
         gpxOut?.let { target ->

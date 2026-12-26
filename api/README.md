@@ -98,7 +98,7 @@ the route's own `format` / `points`):
 | `repair` | `true`, `false` | `true` | repair malformed XML (bare `&`…) and report each repair in `warnings` |
 
 No path with a point is 422 `empty-gpx`; more than the track-point limit is 413 `too-many-points`. `/enhance` also refuses, with the same
-problem, paths that the pipeline would densify past `MAX_SIMULATED_POINTS` (see below).
+problem, paths that the pipeline would densify — or resample to 1 Hz — past `MAX_SIMULATED_POINTS` (see below).
 
 ## Output format
 
@@ -119,7 +119,8 @@ several tracks without `?trackIndex=` is 422 `multiple-tracks`, never the first 
 Only the `output` member matching the format is read; another one is 400 (`output.csv given but
 format is gpx`). `fields` (CSV and JSON) is a list of names from `GET /fields`.
 
-The warnings (XML repairs, a road-condition preset overriding explicit grip values, an elevation
+The warnings (XML repairs, a road-condition preset overriding explicit grip values, a 1 Hz resample
+skipped because nothing is simulated and the track has no usable recorded times, an elevation
 correction that failed or was dropped) are only carried by the `summary` format and the analysis
 responses; a file has no room for them.
 
@@ -198,6 +199,10 @@ Every response echoes `X-Request-Id` (or generates one), which the logs carry.
   million points of 44 doubles. `/enhance` therefore bounds the densified size, estimated before
   simulating as `points + length/30 m + length/2 m` (`Enhancer.densifiedPointBound`, which reads the
   pipeline's own spacings) against `MAX_SIMULATED_POINTS` — about 1 000 km by default.
+  With `computeOnePointPerSecond`, the size also follows the ride's **duration** — a wrong timestamp
+  or a `maxSpeedKmH` near zero is a point per second for days — so the 1 Hz resample is held to
+  the same limit, for all the paths a file (or `?points=true`) returns together, checked once each
+  duration is known and before its points are allocated.
   `/elevation/along` bounds its densified polyline the same way against `MAX_ELEVATION_POINTS`.
 - The DEM provider of each `(source, zoom)` is shared **concurrently**, with no lock: its tile cache
   guards itself and downloads a tile once however many requests want it, and the per-host pacer

@@ -917,4 +917,17 @@ class EnhanceCommandTest {
             assertEquals(track.size + 1, lines.size, "CSV of track ${i + 1}")
         }
     }
+
+    @Test
+    fun `case 32b — no-virtualize on a route without a clock keeps the route and says so`() {
+        val input = File(work, "route.gpx")
+        input.writeText(gpxFixture().readText().replace(Regex("<time>.*?</time>"), ""))
+        val output = File(work, "route-out.gpx")
+        val result = run("enhance", input.path, "--no-virtualize", "--quiet", "--gpx", output.path)
+
+        assertEquals(0, result.code, result.err)
+        val path = GpxParser.parse(output.readText()).tracksAsPaths().single()
+        assertTrue(path.totalDistance > 2_900.0, "${path.size} points, ${path.totalDistance} m")
+        assertContains(result.err, "1 Hz")
+    }
 }

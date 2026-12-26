@@ -375,7 +375,8 @@ number too large for an `f64` (`1e999`) are refused — and nest at most 64 leve
 
 Those are also the defaults, which are the **JavaScript façade's** rather than the engine's own:
 no DEM fetch, no 1 Hz resample, no simplification. Ask for them explicitly if you want the full
-pipeline.
+pipeline. The 1 Hz resample is skipped when `virtualizeTrack` is `false` and the path has no usable
+recorded times.
 
 ### `vcEnhanceWithCourse` — payload
 

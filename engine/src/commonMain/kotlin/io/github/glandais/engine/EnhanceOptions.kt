@@ -88,7 +88,8 @@ data class ElevationCorrectionOptions(
  * @param fixElevation pull elevation from a tile provider (task 24)
  * @param computeMaxSpeeds compute cornering + braking max speeds (task 20)
  * @param virtualizeTrack run power-based virtualization (task 21) — implies [computeMaxSpeeds]
- * @param computeOnePointPerSecond resample to 1 Hz (task 22)
+ * @param computeOnePointPerSecond resample to 1 Hz (task 22). Skipped when [virtualizeTrack] is off
+ *   and the path has no usable clock (`Path.isClockUsable`)
  * @param wPrimeBalance W′ balance annotation options — runs after the 1 Hz resample, writes one
  *   field and changes nothing else
  * @param simplifyPath Douglas-Peucker simplification options (task 23)

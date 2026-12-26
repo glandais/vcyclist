@@ -408,4 +408,28 @@ class EnhancerTest {
         runTest {
             assertEquals(0, Enhancer.enhanceCourses(emptyList(), elevationProvider = null).size)
         }
+
+    // ---- AB04. no recorded clock, no simulation: nothing to resample to 1 Hz ----
+
+    @Test
+    fun without_a_clock_the_one_hz_step_is_skipped_and_the_route_kept() =
+        runTest {
+            val src = samplePath()
+            for (i in 0 until src.size) src.setTime(i, 0.0)
+            src.computeDerivedData()
+            val out = Enhancer.enhanceCourse(Enhancer.getDefaultCourse(src), allOff.copy(computeOnePointPerSecond = true))
+            assertEquals(src.totalDistance, out.totalDistance, 0.005 * src.totalDistance)
+            assertEquals(src.longitude(src.size - 1), out.longitude(out.size - 1), 1e-12)
+        }
+
+    @Test
+    fun a_clock_that_steps_back_does_not_tear_the_route() =
+        runTest {
+            val src = samplePath()
+            src.setTime(3, 2_000.0)
+            src.setTime(4, 7_000.0)
+            src.computeDerivedData()
+            val out = Enhancer.enhanceCourse(Enhancer.getDefaultCourse(src), allOff.copy(computeOnePointPerSecond = true))
+            assertEquals(src.totalDistance, out.totalDistance, 0.005 * src.totalDistance)
+        }
 }

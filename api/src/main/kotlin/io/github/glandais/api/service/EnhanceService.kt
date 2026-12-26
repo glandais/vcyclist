@@ -8,6 +8,7 @@ import io.github.glandais.engine.Course
 import io.github.glandais.engine.CoursePhysics
 import io.github.glandais.engine.Enhancer
 import io.github.glandais.engine.path.Path
+import io.github.glandais.engine.path.TooManyPointsException
 import io.github.glandais.engine.physics.AeroProviderConstant
 import io.github.glandais.engine.physics.RhoProviderEstimate
 
@@ -24,12 +25,19 @@ import io.github.glandais.engine.physics.RhoProviderEstimate
  * - the DEM is touched only when `fixElevation` is on, through [dem] — [demFor] gives it, `null`
  *   when the settings need none.
  *
+ * A 1 Hz resample that brings the request, [usedPoints] so far, past [maxSimulatedPoints] points is
+ * 413 `too-many-points`. How long a ride lasts is not bounded by [checkSimulatedPoints]: a rider
+ * capped at walking pace, or a recording with one wrong timestamp, is a point per second for days.
+ * It is known once simulated, and refused before the points are allocated.
+ *
  * Call it under the compute gate (`ComputeGate.run`): it is CPU-bound.
  */
 suspend fun enhancePath(
     path: Path,
     settings: EnhanceSettings,
     dem: ElevationProvider?,
+    maxSimulatedPoints: Int,
+    usedPoints: Int = 0,
 ): Path {
     settings.roadWidthOverrideM?.let { width ->
         for (i in 0 until path.size) path.setRoadWidth(i, width)
@@ -43,7 +51,35 @@ suspend fun enhancePath(
             cyclistPowerProvider = settings.power.toProvider(),
         )
     require(!settings.options.fixElevation || dem != null) { "fixElevation needs a DEM: use demFor(settings)" }
-    return Enhancer.enhanceCourse(course, settings.options, if (settings.options.fixElevation) dem else null)
+    return try {
+        Enhancer.enhanceCourse(
+            course,
+            settings.options,
+            if (settings.options.fixElevation) dem else null,
+            (maxSimulatedPoints - usedPoints).coerceAtLeast(0),
+        )
+    } catch (e: TooManyPointsException) {
+        throw ApiProblem(
+            ProblemKind.TOO_MANY_POINTS,
+            "The 1 Hz resample would bring the request to about ${(usedPoints + e.points).toLong()} points, one per " +
+                "second of each ride; the limit is $maxSimulatedPoints. Check the timestamps and the speed limits, " +
+                "or turn computeOnePointPerSecond off",
+        )
+    }
+}
+
+/**
+ * [enhancePath] on each of [paths], all kept until they are exported: [maxSimulatedPoints] bounds
+ * them **together**, so many tracks with a long clock each are refused like one with their sum.
+ */
+suspend fun enhancePaths(
+    paths: List<Path>,
+    settings: EnhanceSettings,
+    dem: ElevationProvider?,
+    maxSimulatedPoints: Int,
+): List<Path> {
+    var used = 0
+    return paths.map { path -> enhancePath(path, settings, dem, maxSimulatedPoints, used).also { used += it.size } }
 }
 
 /** The DEM [settings] read, or `null` when `fixElevation` is off. */
