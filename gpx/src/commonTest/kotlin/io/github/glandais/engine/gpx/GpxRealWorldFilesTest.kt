@@ -140,6 +140,32 @@ class GpxRealWorldFilesTest {
         }
     }
 
+    // --- undeclared prefixes ------------------------------------------------------------
+
+    @Test
+    fun undeclaredPrefixIsRepaired() {
+        val tpx = "<extensions><gpxtpx:TrackPointExtension><gpxtpx:hr>120</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions>"
+        assertEquals(120, parsePoint(point(tpx)).heartRate)
+        assertEquals(120, parsePoint(point("<extensions><ns3:hr>120</ns3:hr></extensions>")).heartRate)
+        // On an attribute of the root itself.
+        val xsi = gpx("<metadata><name>a</name></metadata>", rootAttributes = " xsi:schemaLocation=\"a b\"")
+        assertEquals("a", GpxParser.parse(xsi).name)
+    }
+
+    @Test
+    fun prefixRepairOnlyAddsWhatIsMissing() {
+        val local = gpx("<extensions><p:a xmlns:p=\"urn:p\" p:k='1 > 0'><p:b/></p:a><!-- <q:x> --></extensions>")
+        assertEquals(local, GpxXmlRepair.repair(local), "a prefix declared where it is used is not missing")
+
+        // Declared by the first <p:a> only: the second one is out of its scope.
+        val broken = gpx("<extensions><p:a xmlns:p=\"urn:p\"/><p:a/><q:b/></extensions>")
+        val result = GpxXmlRepair.repairVerbose(broken)
+        assertEquals(1, result.repairs.size, result.repairs.toString())
+        assertTrue("p, q" in result.repairs.single(), result.repairs.single())
+        assertEquals(result.xml, GpxXmlRepair.repair(result.xml), "idempotent")
+        GpxParser.parse(result.xml, repairOnFailure = false)
+    }
+
     // --- highway ------------------------------------------------------------------------
 
     @Test

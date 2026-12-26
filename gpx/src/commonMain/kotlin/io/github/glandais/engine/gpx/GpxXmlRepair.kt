@@ -14,9 +14,8 @@ data class RepairResult(
  * devices or exporters. Every repair is independent and a no-op on an already-valid document:
  * `repair(validXml) == validXml` and `repair(repair(x)) == repair(x)` both hold.
  *
- * One repair is deliberately **absent**: fixing a wrong-charset decoding (bytes that are valid
- * ISO-8859-1 but were meant to be read as UTF-8) needs the raw `byte[]`, and [GpxParser.parse]
- * takes an already-decoded [String] — by the time we see it, a wrong-charset decode has already
+ * One repair is deliberately **absent**: fixing a wrong-charset decoding needs the raw bytes, which
+ * is the job of [GpxText.decode]. This object takes an already-decoded [String] — by the time we see it, a wrong-charset decode has already
  * lost information (invalid UTF-8 byte sequences become `U+FFFD` in a strict decoder) and cannot
  * be reconstructed from the String alone. Attempting the same trick at the String level (checking whether every char fits in a
  * byte, then re-decoding as UTF-8) was considered and rejected : it risks silently corrupting a
@@ -25,7 +24,8 @@ data class RepairResult(
  * than the status quo. See the g04 task's "Résultat" section for the full inventory this
  * decision is based on.
  *
- * What *does* work on a String-based API: recombining a UTF-16 surrogate pair written as two adjacent numeric character references
+ * What *does* work on a String-based API: declaring on the root the namespace prefixes used without
+ * a declaration, and recombining a UTF-16 surrogate pair written as two adjacent numeric character references
  * (`&#55358;&#56600;`) into the single supplementary-plane reference XML 1.0 actually allows.
  * The other two repairs below are new, chosen from the task's own "attendus typiques" list —
  * they target exactly the malformed-device-export symptoms this task exists for, and are safe
@@ -104,6 +104,10 @@ object GpxXmlRepair {
         escapeBareAmpersands(current)?.let { (repairedXml, count) ->
             current = repairedXml
             repairs += "escaped $count bare '&' character(s)"
+        }
+        declareMissingPrefixes(current)?.let { (repairedXml, prefixes) ->
+            current = repairedXml
+            repairs += "declared the missing namespace prefix(es) ${prefixes.joinToString(", ")}"
         }
 
         return RepairResult(current, repairs)
@@ -213,6 +217,124 @@ object GpxXmlRepair {
         if (count == 0) return null
         sb.append(xml, copiedUpTo, xml.length)
         return Pair(sb.toString(), count)
+    }
+
+    /** What the prefixes seen in GPX files stand for; any other gets [PLACEHOLDER_NAMESPACE]. */
+    private val KNOWN_NAMESPACES =
+        mapOf(
+            "xsi" to "http://www.w3.org/2001/XMLSchema-instance",
+            "gpxtpx" to "http://www.garmin.com/xmlschemas/TrackPointExtension/v1",
+            "gpxx" to "http://www.garmin.com/xmlschemas/GpxExtensions/v3",
+            "gpxpx" to "http://www.garmin.com/xmlschemas/PowerExtension/v1",
+        )
+
+    private const val PLACEHOLDER_NAMESPACE = "urn:undeclared:"
+
+    /**
+     * An exporter that copies `<gpxtpx:hr>` without the `xmlns:gpxtpx` of the original root gives a
+     * file every namespace-aware reader refuses. Each prefix used on an element or an attribute
+     * outside the scope of a declaration is declared on the root element. The URI may be a
+     * placeholder: [GpxParser] matches extensions by local name.
+     */
+    private fun declareMissingPrefixes(xml: String): Pair<String, Set<String>>? {
+        val missing = LinkedHashSet<String>()
+        // One entry per open element: the prefixes it declares, null for the usual none.
+        val scopes = ArrayList<Set<String>?>()
+        var rootNameEnd = -1
+        var i = xml.indexOf('<')
+        while (i != -1) {
+            val verbatimEnd = verbatimSpanEnd(xml, i)
+            val next = if (i + 1 < xml.length) xml[i + 1] else return null
+            i =
+                when {
+                    verbatimEnd != -1 -> verbatimEnd
+                    next == '!' -> i + 1
+                    next == '/' -> {
+                        scopes.removeLastOrNull()
+                        i + 1
+                    }
+                    else -> {
+                        val tag = readStartTag(xml, i) ?: return null
+                        if (rootNameEnd == -1) rootNameEnd = tag.nameEnd
+                        for (prefix in tag.used) {
+                            if (prefix !in tag.declared.orEmpty() && scopes.none { it != null && prefix in it }) missing += prefix
+                        }
+                        if (!tag.selfClosing) scopes += tag.declared
+                        tag.end
+                    }
+                }
+            i = xml.indexOf('<', i)
+        }
+        if (missing.isEmpty()) return null
+        val declarations = missing.joinToString("") { " xmlns:$it=\"${KNOWN_NAMESPACES[it] ?: (PLACEHOLDER_NAMESPACE + it)}\"" }
+        return Pair(xml.substring(0, rootNameEnd) + declarations + xml.substring(rootNameEnd), missing)
+    }
+
+    private class StartTag(
+        val nameEnd: Int,
+        val end: Int,
+        val selfClosing: Boolean,
+        val used: List<String>,
+        val declared: Set<String>?,
+    )
+
+    /** The start tag at `xml[start]`, or `null` when it does not end: nothing to repair safely then. */
+    private fun readStartTag(
+        xml: String,
+        start: Int,
+    ): StartTag? {
+        val nameEnd = nameEnd(xml, start + 1)
+        var used = emptyList<String>()
+        var declared: Set<String>? = null
+
+        fun use(prefix: String?) {
+            if (prefix != null && prefix != "xml") used = used + prefix
+        }
+        use(prefixOf(xml, start + 1, nameEnd))
+        var i = nameEnd
+        while (i < xml.length) {
+            val c = xml[i]
+            when {
+                c == '>' -> return StartTag(nameEnd, i + 1, xml[i - 1] == '/', used, declared)
+                c == '"' || c == '\'' -> {
+                    val close = xml.indexOf(c, i + 1)
+                    if (close == -1) return null
+                    i = close + 1
+                }
+                c.isWhitespace() || c == '/' || c == '=' -> i++
+                else -> {
+                    val end = nameEnd(xml, i)
+                    val prefix = prefixOf(xml, i, end)
+                    if (prefix == "xmlns") declared = declared.orEmpty() + xml.substring(i + "xmlns:".length, end) else use(prefix)
+                    i = end
+                }
+            }
+        }
+        return null
+    }
+
+    private fun nameEnd(
+        xml: String,
+        start: Int,
+    ): Int {
+        var i = start
+        while (i < xml.length && !xml[i].isWhitespace() && xml[i] !in "=/>\"'<") i++
+        // A stray '<' is not the end of anything: step over it so that the scan always advances.
+        return if (i == start) i + 1 else i
+    }
+
+    /** The prefix of the qualified name in `start until end`, `null` when it has none worth declaring. */
+    private fun prefixOf(
+        xml: String,
+        start: Int,
+        end: Int,
+    ): String? {
+        var colon = start
+        while (colon < end && xml[colon] != ':') colon++
+        if (colon == start || colon >= end) return null
+        val prefix = xml.substring(start, colon)
+        val declarable = (prefix[0].isLetter() || prefix[0] == '_') && prefix.all { it.isLetterOrDigit() || it in "_-." }
+        return prefix.takeIf { declarable }
     }
 
     private data class NumericRef(
