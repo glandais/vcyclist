@@ -83,6 +83,9 @@ object PowerComputer {
      * 2. Binary search between `[dt − 0.1, dt]` until `dt2 − dt1 < dx / 10_000_000`.
      *
      * Used by `VirtualizeService` (task 21) to align computed waypoints with GPS source.
+     *
+     * @throws IllegalArgumentException if [pSum] is not finite. Every comparison against `NaN` is
+     *   false, so the search used to converge on `dt = 0` and the ride went on at `speedMax`.
      */
     fun getDt(
         pSum: Double,
@@ -90,6 +93,7 @@ object PowerComputer {
         currentSpeed: Double,
         dx: Double,
     ): Double {
+        require(pSum.isFinite()) { "power balance must be finite, got $pSum W: a power provider returned no usable value" }
         var dt = 0.1
         while (getDx(pSum, equivalentMass, currentSpeed, dt) <= dx) {
             dt += 0.1

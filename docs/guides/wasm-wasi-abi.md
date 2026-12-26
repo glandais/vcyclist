@@ -402,7 +402,8 @@ Up to five optional sub-objects; each is the matching JS DTO, field for field.
   no 180° flip.
 - `power.type` is `constant`, `durability` (fades with work done above `criticalPower`),
   `critical-power` (spends the `wPrime` reserve, then settles at `criticalPower`) or `from_data`
-  (replays the power recorded in the input path). Anything else is `-3`. The list comes from the
+  (replays the power recorded in the input path; a gap holds the last reading, and a path without
+  any power is `-3`). Any other name is `-3` too. The list comes from the
   engine's `PowerModel` catalog, shared with the CLI and the JS façade, so it cannot fall behind
   them again.
 - `power.pacing` and `power.maxSlewWPerS` are **decorators**: they compose over whichever `type`

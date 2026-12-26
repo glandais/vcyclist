@@ -203,8 +203,8 @@ const usesCp = computed(
 
         <div v-else class="mt-8 p-4 bg-blue-50 rounded-lg border-l-4 border-blue-500">
             <p class="text-gray-800 text-sm m-0">
-                Power data will be read from the GPX file's power extension data. If no power data
-                is available, a default constant power will be used.
+                Power data will be read from the GPX file's power extension data. A gap holds the
+                last reading; a file with no power data at all cannot be simulated this way.
             </p>
         </div>
     </div>

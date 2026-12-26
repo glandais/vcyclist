@@ -130,8 +130,9 @@ One thing worth knowing before choosing `computed`: `<power>` carries no provena
 re-reading the file turns the simulated value into a measured-looking one.
 
 **Not to be confused with `--gpx-power`**, which is about the simulation's input: it replays the
-recorded power instead of applying the rider model. `enhance` warns on stderr when `--cyclist-model`,
-`--cyclist-power` or another option of that model is given with it, since they have no effect.
+recorded power instead of applying the rider model. A gap in the recording holds the last reading; a
+file without any power fails. `enhance` warns on stderr when `--cyclist-model`, `--cyclist-power`
+or another option of that model is given with it, since they have no effect.
 
 Only `enhance` has the option. `export` never simulates, so its `computed` would always be empty.
 The same three spellings reach the JS façade (`writeGpx(path, writeExtensions, powerSource)`) and

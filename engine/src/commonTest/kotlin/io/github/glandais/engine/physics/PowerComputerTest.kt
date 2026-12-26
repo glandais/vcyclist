@@ -9,6 +9,7 @@ import io.github.glandais.engine.path.Path
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class PowerComputerTest {
@@ -275,5 +276,16 @@ class PowerComputerTest {
         // s2 = s1 → Δ(v²) = 0 → P = 0 / dt = 0.
         val p = PowerComputer.getTotPower(equivalentMass = 80.0, s1 = 7.5, s2 = 7.5, dt = 0.5)
         assertEquals(0.0, p, 0.0)
+    }
+
+    // 18 — a NaN balance used to make every comparison false, so `dt` converged on 0 and the rider
+    // was teleported at `speedMax`.
+    @Test
+    fun getDt_refuses_a_non_finite_power_balance() {
+        for (p in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+            assertFailsWith<IllegalArgumentException>("pSum=$p") {
+                PowerComputer.getDt(pSum = p, equivalentMass = 80.0, currentSpeed = 10.0, dx = 5.0)
+            }
+        }
     }
 }

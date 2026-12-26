@@ -212,7 +212,8 @@ Any of the five may be `null` for engine defaults. The parameters, in order:
   wind blows **toward**. `dominantHeadwindAzimuth(path)` returns a value that goes into this field
   unchanged.
 - **`PowerProviderDto`** — `type` is `"constant"`, `"durability"`, `"critical-power"` or
-  `"from_data"`. `pacing` and `maxSlewWPerS` are **decorators**, not types: they compose over
+  `"from_data"` (replays the recorded power: a gap holds the last reading, a path without any power
+  rejects). `pacing` and `maxSlewWPerS` are **decorators**, not types: they compose over
   whichever `type` you chose, slew outermost. What each model is worth is measured in
   [`cli/README.md`](../../cli/README.md#--cyclist-model) and the
   [improvements ledger](../ledgers/improvements-ledger.md).
