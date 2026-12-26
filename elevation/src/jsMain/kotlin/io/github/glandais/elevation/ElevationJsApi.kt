@@ -105,7 +105,11 @@ fun newElevationProvider(configDto: ElevationProviderConfigDto?): ElevationProvi
             tileUrlTemplate = configDto?.tileUrlTemplate ?: base.tileUrlTemplate,
             tileSize = configDto?.tileSize ?: base.tileSize,
         )
-    val primary = ElevationProvider(cfg)
+    // As `ElevationSource.provider()`: no IGN request outside its coverage. Its own template only,
+    // since the filter reads the tile back from the URL and a mirror may cover something else.
+    val ignTiles = source == ElevationSource.IGN_LIDAR_HD && cfg.tileUrlTemplate == base.tileUrlTemplate
+    val fetcher = defaultTileFetcher(cfg)
+    val primary = ElevationProvider(cfg, if (ignTiles) ignCoverageFiltered(cfg, fetcher) else fetcher)
     // No surface model, unlike `ElevationSource.provider()` and the JVM factory: this provider only
     // serves the demo's elevation explorer (point lookups never read the surface), and the JS engine
     // builds its own through `ElevationSource.provider()`. If a provider ever crosses into

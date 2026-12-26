@@ -73,6 +73,16 @@ class TileFetcherJsFailureTest {
             assertEquals(100.0, provider.getElevation(45.0, 6.0), 0.01)
         }
 
+    /** Audit AB55. */
+    @Test
+    fun abroadAsksIgnForNothing() =
+        runTest {
+            goOffline()
+            runCatching { newElevationProvider(null).getElevation(46.53, 10.45) }
+            assertTrue(asked.isNotEmpty(), "Mapterhorn must have been asked for")
+            assertEquals(emptyList(), asked.filter { "geopf" in it })
+        }
+
     /** Audit AB33: a template alone means the Terrarium server it has always meant. */
     @Test
     fun aTemplateWithoutASourceIsATerrariumServer() {
