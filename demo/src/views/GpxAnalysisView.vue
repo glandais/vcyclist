@@ -441,9 +441,24 @@ const onEnhancePath = async () => {
     }
 };
 
+/** The ride shown on arrival. Quiet when it works, but a failure must not pass for a result. */
+const openDefaultRide = async () => {
+    try {
+        await loadGPXFile('./gpx/stelvio.gpx');
+        await enhancePath();
+    } catch (error) {
+        toast.add({
+            color: 'error',
+            title: 'Sample Ride Not Simulated',
+            description: (error as Error).message,
+            duration: 5000,
+        });
+    }
+};
+
 onMounted(() => {
     console.log('vcyclist demo initialized');
-    loadGPXFile('./gpx/stelvio.gpx').then(() => enhancePath());
+    void openDefaultRide();
 });
 
 // The view is kept alive across tab switches, so its DOM-measured widgets (Chart.js canvas,
