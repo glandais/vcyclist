@@ -20,7 +20,8 @@ package io.github.glandais.elevation
  *
  * Every tile must be [ElevationProviderConfig.tileSize] pixels wide and high: another size is an
  * error (or a tile that cannot be read, when there is a fallback), since its pixels would be looked
- * up at the wrong place.
+ * up at the wrong place. On Mapterhorn's own tiles, a 404 or a 410 down to zoom 12 is no data: it
+ * publishes none for the open sea. Deeper it is an error, as it may be land.
  */
 class ElevationProvider private constructor(
     val config: ElevationProviderConfig,
@@ -79,6 +80,10 @@ class ElevationProvider private constructor(
     private val tileManager =
         TileManager(config.tileUrlTemplate, config.cacheSize, fetcher).apply {
             tileSize = config.tileSize
+            // Mapterhorn publishes no tile where there is only sea (12/1900/1500, off Galicia).
+            if (config.tileUrlTemplate == ElevationSource.MAPTERHORN.config().tileUrlTemplate) {
+                landPublishedToZoom = ElevationSource.MAPTERHORN.defaultZoomLevel
+            }
             // With a fallback, a tile that cannot be read is no data, which the fallback reads.
             if (fallback != null) unreadable = UnreadableTiles(config.tileUrlTemplate, config.tileSize)
         }

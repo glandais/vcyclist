@@ -505,6 +505,12 @@ says nothing about the data: inside it, IGN's own no-data still falls back point
 bundled French track lies inside it; the Finnish and Stelvio fixtures outside
 (`IgnLidarHdCoverageTest` pins 45 French edge places and 11 foreign ones).
 
+**The open sea is not an error either.** Mapterhorn publishes no tile where there is only water, and
+answers 404 there (off Galicia, for one). Down to zoom 12, where it publishes all land, a 404 or a
+410 from its own server is no data: 0 m, or grey on `:map`'s relief. Two limits keep that from hiding
+a fault: deeper than zoom 12 a missing tile may be land without finer data, and stays an error; and
+the pyramid's root tile must still be served, since a server that moved answers 404 everywhere.
+
 **An IGN outage is not a failed ride.** A provider with a fallback reads from it the points of a
 tile it cannot fetch — an HTTP error after the pacer's retries (429 and 503 are retried, up to six
 attempts, after `Retry-After`), a network failure, a body that does not decode — exactly as it

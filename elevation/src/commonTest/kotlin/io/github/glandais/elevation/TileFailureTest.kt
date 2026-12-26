@@ -135,4 +135,42 @@ class TileFailureTest {
                 assertTrue(log.failedTiles.isNotEmpty())
             }
         }
+
+    /** A catalogue whose Mapterhorn answers [status] for every tile but, when [rootServed], the pyramid's root. */
+    private fun catalogue(
+        source: ElevationSource,
+        status: Int,
+        rootServed: Boolean,
+    ) = source.provider { config ->
+        { url ->
+            when {
+                "mapterhorn" !in url -> noDataTile(config.tileSize)
+                rootServed && url.endsWith("/0/0/0.webp") -> noDataTile(config.tileSize)
+                else -> throw TileFetchException(url, status)
+            }
+        }
+    }
+
+    /** Audit AB48: Mapterhorn answers 404 in the open ocean (12/1900/1500, off Galicia). */
+    @Test
+    fun a_tile_mapterhorn_does_not_publish_is_the_sea() =
+        runTest {
+            for (source in ElevationSource.entries) {
+                for (status in listOf(404, 410)) {
+                    val sample = catalogue(source, status, rootServed = true).setElevationsWithOrigin(listOf(LatLon(43.3, -13.0))).single()
+                    assertEquals(0.0, sample.elevation, "$source $status")
+                    assertEquals(TerrainOrigin.NONE, sample.origin)
+                }
+            }
+        }
+
+    /** A server that moved answers 404 everywhere: that must not become a ride at 0 m. */
+    @Test
+    fun a_server_with_no_tile_at_all_is_still_an_error() =
+        runTest {
+            for (source in ElevationSource.entries) {
+                assertFailsWith<IllegalStateException> { catalogue(source, 404, rootServed = false).getElevation(43.3, -13.0) }
+                assertFailsWith<IllegalStateException> { catalogue(source, 500, rootServed = true).getElevation(43.3, -13.0) }
+            }
+        }
 }

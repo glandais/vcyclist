@@ -2,6 +2,8 @@ package io.github.glandais.elevation
 
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -33,6 +35,16 @@ class TileManager(
      */
     internal var tileSize: Int? = null
 
+    /**
+     * Set for a server that publishes every tile **of land** down to this zoom: there, a 404 or a 410
+     * is the open sea — a tile of no data, not an error. Deeper, a missing tile may just as well be
+     * land the server has no finer data for, and stays an error. Needs [tileSize].
+     */
+    internal var landPublishedToZoom: Int? = null
+
+    private val rootMutex = Mutex()
+    private var rootServed = false
+
     private val cache: LruCache<TileCoordinates, Tile> =
         LruCache(
             maxSize = cacheSize,
@@ -42,12 +54,40 @@ class TileManager(
     private suspend fun load(tc: TileCoordinates): RawTile {
         val url = buildUrl(tc)
         val size = tileSize ?: return fetcher(url)
-        val raw = fetcher(url)
+        val raw =
+            try {
+                fetcher(url)
+            } catch (e: TileFetchException) {
+                val gone = e.status == 404 || e.status == 410
+                if (gone && tc.z <= (landPublishedToZoom ?: -1) && servesItsRoot()) return noDataTile(size)
+                throw e
+            }
         check(raw.width == size && raw.height == size) {
             "Tile at $url is ${raw.width} × ${raw.height} px, but the provider is configured with tileSize = $size"
         }
         return raw
     }
+
+    /**
+     * Whether the server still answers for the pyramid's root tile, asked at most once successfully.
+     * A server that moved answers 404 to everything, which must not read as a world of sea.
+     */
+    private suspend fun servesItsRoot(): Boolean =
+        rootMutex.withLock {
+            if (!rootServed) {
+                rootServed =
+                    try {
+                        fetcher(buildUrl(TileCoordinates(x = 0, y = 0, z = 0)))
+                        true
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        if (e is Error) throw e
+                        false
+                    }
+            }
+            rootServed
+        }
 
     suspend fun getTile(tileCoords: TileCoordinates): Tile {
         val unreadable = unreadable ?: return cache.get(tileCoords)
