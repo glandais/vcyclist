@@ -83,6 +83,8 @@ object AeroPowerProvider : PowerProvider {
         val l2 = l1 * l1
         // Magnitude squared of the combined velocity vector.
         val l3 = speed * speed + v * v + 2.0 * speed * v * cos(alpha)
+        // A tailwind at exactly the rider's speed: no relative air, no drag — and the ratio below is 0/0.
+        if (l3 <= 0.0) return 0.0
         // Ratio of directional component to total magnitude squared.
         val l4 = l2 / l3
         // Lambda factor: weighted combination of ideal flow and turbulent flow.

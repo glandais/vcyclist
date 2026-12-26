@@ -231,4 +231,14 @@ class AeroPowerProviderTest {
         val p2 = AeroPowerProvider.powerAt(cp2, p2path, 0)
         assertTrue(abs(p2) > abs(p1))
     }
+
+    @Test
+    fun tailwind_exactly_at_rider_speed_yields_zero_drag_not_nan() {
+        // Riding east at 10 m/s in a wind blowing east at 10 m/s: the air does not move relative to
+        // the rider, and the Isvan ratio is 0/0.
+        val (cp, path) =
+            buildCp(speed = 10.0, bearing = 0.0, wind = Wind(speedMS = 10.0, directionRad = PI / 2.0))
+        assertEquals(0.0, AeroPowerProvider.powerAt(cp, path, 0), tolTight)
+        assertEquals(0.0, path.pAero(0), tolTight)
+    }
 }
