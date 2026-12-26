@@ -406,24 +406,33 @@ class EnhanceCommand : Callable<Int> {
         // say so rather than leaving the user to wonder why --cyclist-max-angle did nothing.
         cyclist.roadConditionWarning()?.let { spec.commandLine().err.println(it) }
 
-        val skipped = mutableListOf<String>()
-        val inputs = files.collectGpxFiles { file, why -> skipped.add("${file.path} $why") }
-        if (inputs.isEmpty()) {
-            spec.commandLine().err.println("No GPX file to process.")
-            skipped.forEach { spec.commandLine().err.println("  skipped: $it") }
-            return ExitCodes.NO_INPUT
+        val inputs = files.batchInputs(spec.commandLine().err) ?: return ExitCodes.NO_INPUT
+        val collisions =
+            outputCollisions(
+                inputs,
+                listOf(
+                    OutputRequest("--gpx", gpxOut, "gpx"),
+                    OutputRequest("--csv", csvOut, "csv"),
+                    OutputRequest("--json", jsonOut, "json"),
+                    OutputRequest("--fit", fitOut, "fit"),
+                ),
+            )
+        if (collisions.isNotEmpty()) {
+            reportCollisions(collisions, spec.commandLine().err)
+            return ExitCodes.USAGE
         }
 
-        val failures = mutableListOf<String>()
-        for (input in inputs) {
+        val claims = OutputClaims()
+        val failures = inputs.failures()
+        for (input in inputs.files) {
             // One bad file must not abort the batch — the others are still worth processing, and
             // the caller learns about every failure at the end rather than the first one only.
-            runCatching { processOne(input, inputs.size, options, start, power, elevationProvider) }
+            runCatching { processOne(OutputNaming(input, inputs.count, claims), input, options, start, power, elevationProvider) }
                 .onFailure { failures.add("${input.path}: ${it.message ?: it::class.simpleName}") }
         }
 
         if (failures.isNotEmpty()) {
-            spec.commandLine().err.println("${failures.size} of ${inputs.size} file(s) failed:")
+            spec.commandLine().err.println("${failures.size} of ${inputs.count} file(s) failed:")
             failures.forEach { spec.commandLine().err.println("  $it") }
             return ExitCodes.RUNTIME
         }
@@ -600,8 +609,8 @@ class EnhanceCommand : Callable<Int> {
     ): String = if (s == ElevationCorrectionStatus.APPLIED) "${s.id} ($applied)" else s.id
 
     private fun processOne(
+        naming: OutputNaming,
         input: File,
-        inputCount: Int,
         options: EnhanceOptions,
         start: Instant?,
         powerSource: GpxPowerSource,
@@ -641,7 +650,6 @@ class EnhanceCommand : Callable<Int> {
         }
         reportElevationCorrections(input, enhanced, options)
 
-        val naming = OutputNaming(input, inputCount)
         gpxOut?.let { target ->
             val file = naming.resolve(target, "gpx")
             file.absoluteFile.parentFile?.mkdirs()
@@ -662,11 +670,13 @@ class EnhanceCommand : Callable<Int> {
             if (!quiet) out.println("  wrote ${file.path}")
         }
         csvOut?.let { target ->
-            trackOutputFiles(naming.resolve(target, "csv"), enhanced.size)
+            naming
+                .resolveTracks(target, "csv", enhanced.size)
                 .forEachIndexed { i, file -> writeText(file, CsvWriter.write(enhanced[i]), out) }
         }
         jsonOut?.let { target ->
-            trackOutputFiles(naming.resolve(target, "json"), enhanced.size)
+            naming
+                .resolveTracks(target, "json", enhanced.size)
                 .forEachIndexed { i, file -> writeText(file, JsonWriter.write(enhanced[i]), out) }
         }
         fitOut?.let { target ->
@@ -747,26 +757,3 @@ internal fun trackOutputFiles(
             File(target.absoluteFile.parentFile, name)
         }
     }
-
-/**
- * Decides where a given output goes.
- *
- * With one input the target is taken literally, so `--csv out.csv` writes `out.csv`. With
- * several, a single literal path would have each file overwrite the last, so the target is
- * treated as a **folder** and outputs are named after their input. Always working in folder mode
- * would be simpler; this keeps the single-file case ergonomic without losing batch support.
- */
-internal class OutputNaming(
-    private val input: File,
-    private val inputCount: Int,
-) {
-    fun resolve(
-        target: File,
-        extension: String,
-    ): File =
-        if (inputCount == 1) {
-            target
-        } else {
-            File(target, "${input.nameWithoutExtension}.$extension")
-        }
-}

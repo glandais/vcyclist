@@ -70,6 +70,105 @@ class CliContractTest {
         return Run(code, out.toString(), err.toString())
     }
 
+    // ---- AB29: outputs that would overwrite each other -----------------------
+
+    @Test
+    fun `two inputs of the same name are refused before anything is written`() {
+        val a = gpx("a/ride.gpx")
+        val b = gpx("b/ride.gpx")
+        val target = File(work, "multi")
+
+        for (command in listOf("enhance", "export")) {
+            val result = run(command, a.path, b.path, "--gpx", target.path)
+
+            assertEquals(ExitCodes.USAGE, result.code, "$command: ${result.err}")
+            assertContains(result.err, a.path)
+            assertContains(result.err, b.path)
+            assertFalse(target.exists(), "$command wrote something")
+        }
+    }
+
+    @Test
+    fun `two formats aimed at the same file are refused`() {
+        val same = File(work, "same.out")
+        val result = run("export", gpx("ride.gpx").path, "--csv", same.path, "--json", same.path)
+
+        assertEquals(ExitCodes.USAGE, result.code, result.err)
+        assertContains(result.err, "--csv")
+        assertContains(result.err, "--json")
+        assertFalse(same.exists())
+    }
+
+    @Test
+    fun `map and elevation map sharing a folder are refused`() {
+        val maps = File(work, "maps")
+        val result =
+            run(
+                "export",
+                gpx("a.gpx").path,
+                gpx("b.gpx").path,
+                "--map",
+                maps.path,
+                "--elevation-map",
+                maps.path,
+                "--tile-url",
+                "http://127.0.0.1:1/{z}/{x}/{y}.png",
+                "--cache",
+                File(work, "cache").path,
+            )
+        assertEquals(ExitCodes.USAGE, result.code, result.err)
+        assertFalse(maps.exists())
+    }
+
+    @Test
+    fun `a per-track file never overwrites another input's output`() {
+        // a.gpx has two tracks, so it writes a-1.csv — the very name a-1.gpx is entitled to.
+        val outDir = File(work, "csvs")
+        val result = run("export", gpx("a.gpx", tracks = 2).path, gpx("a-1.gpx").path, "--csv", outDir.path)
+
+        assertEquals(ExitCodes.RUNTIME, result.code, result.err)
+        assertContains(result.err, "a-1.csv")
+        assertContains(result.err, "1 of 2 file(s) failed")
+    }
+
+    @Test
+    fun `the same file named twice is processed once`() {
+        val input = gpx("ride.gpx")
+        val target = File(work, "out.csv")
+        val result = run("export", input.path, File(work, "./ride.gpx").path, "--csv", target.path)
+
+        assertEquals(0, result.code, result.err)
+        assertTrue(target.isFile)
+    }
+
+    // ---- AB30: inputs that are not processed ---------------------------------
+
+    @Test
+    fun `a missing input among valid ones fails the run but not the others`() {
+        for (command in listOf("enhance", "export")) {
+            val outDir = File(work, "out-$command")
+            val result = run(command, gpx("good.gpx").path, File(work, "typo.gpx").path, "--csv", outDir.path, "--quiet")
+
+            assertEquals(ExitCodes.RUNTIME, result.code, "$command: ${result.err}")
+            assertContains(result.err, "typo.gpx: does not exist")
+            assertContains(result.err, "1 of 2 file(s) failed")
+            assertTrue(File(outDir, "good.csv").isFile, "$command did not process the valid input")
+        }
+    }
+
+    @Test
+    fun `a non-GPX input is reported, and one met inside a folder is not`() {
+        val notes = File(work, "notes.txt").also { it.writeText("x") }
+        gpx("folder/ride.gpx")
+        File(work, "folder/photo.jpg").writeText("x")
+
+        val result = run("export", File(work, "folder").path, notes.path, "--csv", File(work, "o.csv").path)
+
+        assertEquals(0, result.code, result.err)
+        assertContains(result.err, "notes.txt")
+        assertFalse("photo.jpg" in result.err, result.err)
+    }
+
     // ---- AB31: exit codes ----------------------------------------------------
 
     @Test

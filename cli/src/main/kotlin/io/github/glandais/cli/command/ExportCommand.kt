@@ -154,21 +154,32 @@ class ExportCommand : Callable<Int> {
             return ExitCodes.USAGE
         }
 
-        val skipped = mutableListOf<String>()
-        val inputs = files.collectGpxFiles { file, why -> skipped.add("${file.path} $why") }
-        if (inputs.isEmpty()) {
-            spec.commandLine().err.println("No GPX file to process.")
-            skipped.forEach { spec.commandLine().err.println("  skipped: $it") }
-            return ExitCodes.NO_INPUT
+        val inputs = files.batchInputs(spec.commandLine().err) ?: return ExitCodes.NO_INPUT
+        val collisions =
+            outputCollisions(
+                inputs,
+                listOf(
+                    OutputRequest("--map", mapOut, "png"),
+                    OutputRequest("--elevation-map", elevationMapOut, "png"),
+                    OutputRequest("--gpx", gpxOut, "gpx"),
+                    OutputRequest("--csv", csvOut, "csv"),
+                    OutputRequest("--json", jsonOut, "json"),
+                    OutputRequest("--fit", fitOut, "fit"),
+                ),
+            )
+        if (collisions.isNotEmpty()) {
+            reportCollisions(collisions, spec.commandLine().err)
+            return ExitCodes.USAGE
         }
 
-        val failures = mutableListOf<String>()
-        for (input in inputs) {
-            runCatching { exportOne(input, inputs.size, start) }
+        val claims = OutputClaims()
+        val failures = inputs.failures()
+        for (input in inputs.files) {
+            runCatching { exportOne(OutputNaming(input, inputs.count, claims), input, start) }
                 .onFailure { failures.add("${input.path}: ${it.message ?: it::class.simpleName}") }
         }
         if (failures.isNotEmpty()) {
-            spec.commandLine().err.println("${failures.size} of ${inputs.size} file(s) failed:")
+            spec.commandLine().err.println("${failures.size} of ${inputs.count} file(s) failed:")
             failures.forEach { spec.commandLine().err.println("  $it") }
             return ExitCodes.RUNTIME
         }
@@ -176,8 +187,8 @@ class ExportCommand : Callable<Int> {
     }
 
     private fun exportOne(
+        naming: OutputNaming,
         input: File,
-        inputCount: Int,
         start: Instant?,
     ) {
         val out = spec.commandLine().out
@@ -186,7 +197,6 @@ class ExportCommand : Callable<Int> {
         val document = GpxParser.parse(input.readText())
         val paths = document.tracksAsPaths()
         require(paths.isNotEmpty()) { "no track with any point" }
-        val naming = OutputNaming(input, inputCount)
 
         gpxOut?.let { target ->
             write(
@@ -237,11 +247,13 @@ class ExportCommand : Callable<Int> {
 
         // One file per track, like `enhance` — see `trackOutputFiles` (task g28).
         csvOut?.let { target ->
-            trackOutputFiles(naming.resolve(target, "csv"), paths.size)
+            naming
+                .resolveTracks(target, "csv", paths.size)
                 .forEachIndexed { i, file -> write(file, CsvWriter.write(paths[i]), out) }
         }
         jsonOut?.let { target ->
-            trackOutputFiles(naming.resolve(target, "json"), paths.size)
+            naming
+                .resolveTracks(target, "json", paths.size)
                 .forEachIndexed { i, file -> write(file, JsonWriter.write(paths[i]), out) }
         }
         fitOut?.let { target ->

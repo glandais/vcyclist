@@ -301,7 +301,13 @@ Stable, and the same ones the previous `EngineCli` used, so existing scripts kee
 | `70` | at least one file failed (`EX_SOFTWARE`) |
 
 With several inputs, a failure on one file does **not** stop the others: everything processable
-is processed, failures are listed at the end, and the exit code is `70`.
+is processed, failures are listed at the end, and the exit code is `70`. A path you name that does
+not exist counts as a failed file; `66` is for a run with nothing at all to process. A file you name
+that is not a `.gpx` is skipped with a warning, and does not change the exit code.
+
+With several inputs every output option names a **folder**, and files are named after their input.
+When two outputs would land on the same file — inputs of the same name from two folders, or
+`--map` and `--elevation-map` sharing one — the run is refused with `64` before anything is written.
 
 ## Distribution
 
