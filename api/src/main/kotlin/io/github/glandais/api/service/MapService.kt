@@ -51,37 +51,56 @@ fun ApiConfig.requireTileUrl(): String =
         )
 
 /**
- * A zoom framing's image size follows from the tracks, so it can only be bounded once they are
- * parsed: framed here (bounds only, no pixel allocated) and refused past [ApiConfig.maxMapPixels].
- * The other two modes were bounded by the request mapping.
+ * Refuses a [frame] wider or taller than [ApiConfig.maxMapPixels]. The request mapping bounds the
+ * sizes a request names, not the size it gets: a zoom framing's follows from the tracks, and a
+ * margin that takes the padded bounds past the whole world makes even zoom 0 wider than `maxSize`.
+ */
+private fun checkFrame(
+    frame: MapImage,
+    config: ApiConfig,
+    pointer: String,
+    advice: String,
+) {
+    if (frame.width > config.maxMapPixels || frame.height > config.maxMapPixels) {
+        throw invalidOption(
+            pointer,
+            "these tracks are framed in ${frame.width}x${frame.height} pixels at zoom ${frame.zoom}, above the " +
+                "server's ${config.maxMapPixels}; $advice",
+        )
+    }
+}
+
+/**
+ * Frames the tile map as the render will — bounds only, no pixel allocated — and [checkFrame]s it.
+ * Whatever the mode, so a selection that cannot be framed is refused here too.
  */
 fun checkTileFrame(
     plan: TileMapPlan,
     paths: List<Path>,
     config: ApiConfig,
 ) {
-    val framing = plan.framing as? MapFraming.Zoom ?: return
-    val frame = MapImage.ofZoom(paths, plan.margin, framing.zoom)
-    if (frame.width > config.maxMapPixels || frame.height > config.maxMapPixels) {
-        throw invalidOption(
-            "/zoom",
-            "zoom ${framing.zoom} frames these tracks in ${frame.width}x${frame.height} pixels, above the server's " +
-                "${config.maxMapPixels}; choose a lower zoom, or maxSize",
-        )
+    when (val framing = plan.framing) {
+        is MapFraming.Zoom ->
+            checkFrame(MapImage.ofZoom(paths, plan.margin, framing.zoom), config, "/zoom", "choose a lower zoom or margin, or maxSize")
+
+        is MapFraming.MaxSize ->
+            checkFrame(MapImage.ofMaxSize(paths, plan.margin, framing.pixels), config, "/margin", "lower the margin")
+
+        is MapFraming.Size ->
+            checkFrame(MapImage.ofSize(paths, plan.margin, framing.width, framing.height), config, "/margin", "lower the margin")
     }
 }
 
 /**
- * DEM tiles a terrain render of [paths] would read, estimated from its frame: the frame's extent
+ * DEM tiles a terrain render of [frame] would read, estimated from its extent: the frame's extent
  * in tiles of the DEM's zoom (slippy-map tiles: `2^zoom` across, whatever their pixel size), and
  * never more than the samples the renderer takes. Without this bound, a large margin at a deep
  * DEM zoom would mean tens of thousands of tile downloads for one request.
  */
-internal fun estimatedDemTiles(
+private fun estimatedDemTiles(
     plan: TerrainMapPlan,
-    paths: List<Path>,
+    frame: MapImage,
 ): Long {
-    val frame = MapImage.ofMaxSize(paths, plan.margin, plan.maxSize)
     val demZoom = plan.zoom ?: plan.source.defaultZoomLevel
     val scale = Math.scalb(1.0, demZoom - frame.zoom) / frame.mapSpace.tileSize
     val cols = ceil(max(frame.width, 1) * scale).toLong() + 1
@@ -90,13 +109,14 @@ internal fun estimatedDemTiles(
     return min(cols * rows, min(pixels, SrtmMapProducer.DEFAULT_MAX_SAMPLES.toLong()))
 }
 
-/** Refuses a terrain frame that would read more than [ApiConfig.maxMapDemTiles] DEM tiles. */
+/** Refuses a terrain frame that would read more than [ApiConfig.maxMapDemTiles] DEM tiles, then [checkFrame]s it. */
 fun checkTerrainFrame(
     plan: TerrainMapPlan,
     paths: List<Path>,
     config: ApiConfig,
 ) {
-    val tiles = estimatedDemTiles(plan, paths)
+    val frame = MapImage.ofMaxSize(paths, plan.margin, plan.maxSize)
+    val tiles = estimatedDemTiles(plan, frame)
     if (tiles > config.maxMapDemTiles) {
         throw invalidOption(
             "/zoomLevel",
@@ -104,6 +124,7 @@ fun checkTerrainFrame(
                 "the server's ${config.maxMapDemTiles}; lower zoomLevel, margin or maxSize",
         )
     }
+    checkFrame(frame, config, "/margin", "lower the margin")
 }
 
 /** Renders [plan] over the server's tiles, missing tiles painted grey and counted, never fatal. */

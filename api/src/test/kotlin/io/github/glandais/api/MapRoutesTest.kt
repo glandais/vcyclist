@@ -184,6 +184,31 @@ class MapRoutesTest {
         }
 
     @Test
+    fun `a margin that takes the frame past maxMapPixels is refused on both maps, before the render`() =
+        withCacheDir { dir ->
+            apiTest(config = mapConfig(dir, maxMapPixels = 512), deps = offlineDependencies(allTiles)) { client ->
+                val demBefore = FlatTerrariumTiles.fetched.get()
+                for (margin in listOf("1e6", "1e9", "1e300")) {
+                    for ((url, extra) in listOf("tiles" to "", "terrain" to ""","zoomLevel":0""")) {
+                        val problem =
+                            assertProblem(
+                                client.postGpx(
+                                    "/api/v1/map/$url",
+                                    GpxFixtures.SAMPLE_GPX,
+                                    """{"maxSize":300,"margin":$margin$extra}""",
+                                ),
+                                HttpStatusCode.BadRequest,
+                                "invalid-option",
+                            )
+                        assertTrue(problem.errors!!.single().pointer in setOf("/margin", "/zoomLevel"), "$url $margin: ${problem.detail}")
+                    }
+                }
+                assertEquals(0, fetched.get(), "no tile is fetched for a refused frame")
+                assertEquals(demBefore, FlatTerrariumTiles.fetched.get(), "no DEM tile is read for a refused frame")
+            }
+        }
+
+    @Test
     fun `a tile URL the renderer refuses is a 500 that does not name it`() =
         withCacheDir { dir ->
             // What URI.create does on a malformed template: the message quotes the URL, key included.
