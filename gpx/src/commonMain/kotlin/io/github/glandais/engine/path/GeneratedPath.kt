@@ -15,8 +15,7 @@ abstract class GeneratedPath(
     }
 
     /**
-     * Zero-initialised. "Absent" is signalled by writing `Double.NaN`
-     * explicitly — see `GpxToPath`, which does so for absent sensor fields.
+     * Zero-initialised. "Absent" is signalled by `Double.NaN`.
      *
      * Slots whose [PointField] declares `nanDefault = true` are the exception:
      * they are NaN-filled below, because their natural zero is a legal value and
@@ -26,6 +25,10 @@ abstract class GeneratedPath(
 
     init {
         for (i in 0 until size) {
+            data[i * PointField.COUNT + 18] = Double.NaN // pInputPower
+            data[i * PointField.COUNT + 31] = Double.NaN // temperature
+            data[i * PointField.COUNT + 34] = Double.NaN // heartRate
+            data[i * PointField.COUNT + 35] = Double.NaN // cadence
             data[i * PointField.COUNT + 38] = Double.NaN // trajectoryCurvature
             data[i * PointField.COUNT + 39] = Double.NaN // roadWidth
             data[i * PointField.COUNT + 40] = Double.NaN // lateralOffset

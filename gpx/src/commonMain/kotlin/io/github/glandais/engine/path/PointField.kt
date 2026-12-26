@@ -124,7 +124,9 @@ enum class PointField(
     ),
 
     // --- Power Cyclist -------------------------------------------------------
-    P_INPUT_POWER("pInputPower", "watts", "GPX input power", PointFieldCategory.POWER_CYCLIST),
+    // The four sensor fields (this one, temperature, heart rate, cadence) are [nanDefault]: 0 W, 0 °C
+    // and 0 rpm are readings, and an unwritten slot was simulated in 0 °C air and exported as zeros.
+    P_INPUT_POWER("pInputPower", "watts", "GPX input power", PointFieldCategory.POWER_CYCLIST, nanDefault = true),
     P_CYCLIST_PROVIDED_OPTIMAL_POWER(
         "pCyclistProvidedOptimalPower",
         "watts",
@@ -193,6 +195,7 @@ enum class PointField(
         "celsius",
         "Temperature (celsius)",
         PointFieldCategory.ENVIRONMENTAL,
+        nanDefault = true,
     ),
     WIND_SPEED("windSpeed", "m/s", "Wind speed (m/s)", PointFieldCategory.ENVIRONMENTAL),
     WIND_DIRECTION(
@@ -204,8 +207,8 @@ enum class PointField(
     ),
 
     // --- Physiological -------------------------------------------------------
-    HEART_RATE("heartRate", "bpm", "Heart rate (bpm)", PointFieldCategory.PHYSIOLOGICAL),
-    CADENCE("cadence", "rpm", "Pedaling cadence (rpm)", PointFieldCategory.PHYSIOLOGICAL),
+    HEART_RATE("heartRate", "bpm", "Heart rate (bpm)", PointFieldCategory.PHYSIOLOGICAL, nanDefault = true),
+    CADENCE("cadence", "rpm", "Pedaling cadence (rpm)", PointFieldCategory.PHYSIOLOGICAL, nanDefault = true),
 
     /**
      * Remaining anaerobic work capacity, in joules — the W′ balance of the Critical Power

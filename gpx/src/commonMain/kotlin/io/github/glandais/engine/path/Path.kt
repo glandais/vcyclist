@@ -372,7 +372,9 @@ class Path(
     companion object {
         /**
          * Build a [Path] from a sequence of [LatLonElevation], copying lat/lon (converted to
-         * radians) and elevation into the first three slots. Other slots remain 0.0.
+         * radians) and elevation. Every other input slot keeps its default: `NaN` — absent — for
+         * the fields declared `nanDefault`, temperature, power, heart rate and cadence included, and
+         * `0.0` for the rest.
          *
          * [computeDerivedData] is called before returning. It used to be the caller's job, and
          * every caller got it wrong the same way: `distance(i)` stays 0 until it runs, so a path

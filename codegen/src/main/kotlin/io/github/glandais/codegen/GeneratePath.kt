@@ -43,7 +43,7 @@ private val FIELDS =
         FieldSpec("P_GRAVITY", "pGravity"),
         FieldSpec("P_ROLLING_RESISTANCE", "pRollingResistance"),
         FieldSpec("P_WHEEL_BEARINGS", "pWheelBearings"),
-        FieldSpec("P_INPUT_POWER", "pInputPower"),
+        FieldSpec("P_INPUT_POWER", "pInputPower", nanDefault = true),
         FieldSpec("P_CYCLIST_PROVIDED_OPTIMAL_POWER", "pCyclistProvidedOptimalPower"),
         FieldSpec("P_CYCLIST_PROVIDED_OPTIMAL_POWER_HARMONICS", "pCyclistProvidedOptimalPowerWithHarmonics"),
         FieldSpec("P_CYCLIST_PROVIDED_POWER_NEEDED", "pCyclistPowerNeeded"),
@@ -56,11 +56,11 @@ private val FIELDS =
         FieldSpec("SPEED_MAX", "speedMax"),
         FieldSpec("SPEED_MAX_INCLINE", "speedMaxIncline"),
         FieldSpec("VIRT_SPEED_CURRENT", "virtSpeedCurrent"),
-        FieldSpec("TEMPERATURE", "temperature"),
+        FieldSpec("TEMPERATURE", "temperature", nanDefault = true),
         FieldSpec("WIND_SPEED", "windSpeed"),
         FieldSpec("WIND_DIRECTION", "windDirection"),
-        FieldSpec("HEART_RATE", "heartRate"),
-        FieldSpec("CADENCE", "cadence"),
+        FieldSpec("HEART_RATE", "heartRate", nanDefault = true),
+        FieldSpec("CADENCE", "cadence", nanDefault = true),
         FieldSpec("W_PRIME_BALANCE", "wPrimeBalance"),
         FieldSpec("P_BRAKE", "pBrake"),
         FieldSpec("TRAJECTORY_CURVATURE", "trajectoryCurvature", nanDefault = true),
@@ -108,8 +108,7 @@ private fun buildGeneratedPath(): String =
         appendLine()
         val nanFields = FIELDS.withIndex().filter { it.value.nanDefault }
         appendLine("    /**")
-        appendLine("     * Zero-initialised. \"Absent\" is signalled by writing `Double.NaN`")
-        appendLine("     * explicitly — see `GpxToPath`, which does so for absent sensor fields.")
+        appendLine("     * Zero-initialised. \"Absent\" is signalled by `Double.NaN`.")
         if (nanFields.isNotEmpty()) {
             appendLine("     *")
             appendLine("     * Slots whose [PointField] declares `nanDefault = true` are the exception:")

@@ -33,7 +33,8 @@ object RhoProviderDefault : RhoProvider {
  * `temperature(i)` from the path ; falls back to 15 °C and 0 m if either is `NaN`.
  *
  * A genuine `0.0` reading is honoured (a 0 °C winter ride keeps its air density) :
- * `GeneratedPath` NaN-initialises every slot, so "absent" and "actually 0 °C" are distinct.
+ * `temperature` is NaN until written (`PointField.nanDefault`), so "absent" and "actually 0 °C" are
+ * distinct.
  *
  * Formula :
  * ```

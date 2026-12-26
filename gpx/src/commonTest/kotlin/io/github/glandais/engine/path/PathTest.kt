@@ -386,4 +386,16 @@ class PathTest {
         assertEquals(report, p.elevationCorrections, "computeDerivedData does not clear it")
         assertEquals(report, p.copy().elevationCorrections, "copy() carries it")
     }
+
+    @Test
+    fun fromCoordinates_reports_the_sensors_it_was_not_given_as_absent() {
+        // 0 °C, 0 W, 0 bpm and 0 rpm are readings; coordinates carry none.
+        val p = Path.fromCoordinates(listOf(LatLonElevation(45.0, 6.0, 100.0), LatLonElevation(45.001, 6.0, 101.0)))
+        for (i in 0 until p.size) {
+            assertTrue(p.temperature(i).isNaN(), "temperature($i)")
+            assertTrue(p.pInputPower(i).isNaN(), "pInputPower($i)")
+            assertTrue(p.heartRate(i).isNaN(), "heartRate($i)")
+            assertTrue(p.cadence(i).isNaN(), "cadence($i)")
+        }
+    }
 }

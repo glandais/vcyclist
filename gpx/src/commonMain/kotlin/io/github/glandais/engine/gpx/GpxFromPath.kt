@@ -66,9 +66,8 @@ enum class GpxPowerSource {
  * - latitude/longitude are converted from internal **radians** back to degrees,
  * - elevation is copied through (preserving `0.0` as a valid value — only `NaN` is dropped),
  * - time:
- *   - a `NaN` `time(i)` (slot never written — `GeneratedPath` NaN-initialises every field) emits
- *     no `<time>` at all, whatever [startTime] is. The guard is on
- *     `!isNaN(trackPoint.time)`;
+ *   - a `NaN` `time(i)` emits no `<time>` at all, whatever [startTime] is. The slot is not NaN by
+ *     default: a path whose times were never written reads `0` and falls under the next two cases;
  *   - when [startTime] is `null` (the default), exposed as `epoch ms` **except** when
  *     `time(i) == 0` (treated as "absent" since the parser uses `0` as a sentinel for missing
  *     `<time>`, see [GpxTrack.toPath]) — this is the pre-g05 behaviour, unchanged;

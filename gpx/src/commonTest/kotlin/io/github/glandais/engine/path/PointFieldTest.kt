@@ -49,6 +49,10 @@ class PointFieldTest {
     fun `nanDefault is declared on exactly the intended fields`() {
         assertEquals(
             listOf(
+                "pInputPower",
+                "temperature",
+                "heartRate",
+                "cadence",
                 "trajectoryCurvature",
                 "roadWidth",
                 "lateralOffset",
