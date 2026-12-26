@@ -1,8 +1,8 @@
 # Ledger d'audit
 
 Une ligne par bug, simplification ou feature sorti de l'audit complet du 2026-12-26, mené par neuf
-teammates sur `develop` @ `f96180b` (6.16.0). Les entrées en double ont été fusionnées. **Aucun
-correctif n'est appliqué ni testé** : la colonne « correctif » est une proposition.
+teammates sur `develop` @ `f96180b` (6.16.0). Les entrées en double ont été fusionnées. Sauf
+statut ✅, la colonne « correctif » est une proposition, ni appliquée ni testée.
 
 Les améliorations issues de la recherche (`RNN`) restent dans
 [`improvements-ledger.md`](improvements-ledger.md).
@@ -35,7 +35,7 @@ Les fichiers sont cités par leur nom, avec le chemin s'il est ambigu (`README.m
 
 Ordre conseillé :
 
-1. **AB01 et AB02 ensemble** : le vent est faux sur toutes les portes, et corriger l'un sans l'autre déplace l'erreur.
+1. ~~**AB01 et AB02 ensemble** : le vent était faux sur toutes les portes.~~ Corrigés.
 2. **AB03 à AB07** : sorties fausses ou perdues sans avertissement. AB04 à AB06 partagent une cause, le temps absent lu comme 0.
 3. **AB08, AB09, AB11, AB27** avant d'exposer l'API HTTP publiquement.
 4. **AB10, AB12, AB13** : premier contact des utilisateurs JS et de la démo.
@@ -46,8 +46,8 @@ Ordre conseillé :
 
 | ID | Sév. | Preuve | Où | Constat | Correctif proposé | Source | Statut |
 |---|---|---|---|---|---|---|---|
-| AB01 | Haute | ✔✔ | `AeroPowerProvider.kt:73`, `Path.kt:350` | **Le vent est appliqué en miroir est-ouest, sur toutes les portes.** L'effet dépend de (vent + cap) au lieu de (vent − cap). CLI, 5 km plats, vent 5 m/s (488 s sans vent) : cap nord, pire direction 180 (670 s) ; cap est, pire direction **90** (670 s), alors que 270 donne 375 s. L'angle signifie donc « vers » au nord et « vient de » à l'est. La conclusion de g31 et la KDoc sont fausses : `PathWindAzimuthTest` ne simule que le plein nord. `dominantHeadwindAzimuthDeg` rend un vent arrière pour un parcours plein est. L'allure terrain lit le même `windAlpha` | `directionRad + π/2` à la place de `π/2 − directionRad` (convention « vers »), sans toucher à `computeBearing`. Test simulé sur 4 ou 8 caps ; `AeroPowerProviderTest` fige l'ancien calcul à l'est. Change toute simulation avec un vent qui n'est pas purement nord-sud | produit, physique | 🔵 |
-| AB02 | Haute | ✔✔ | `WindMixin.kt:26`, `WindTab.vue:44`, `useGPXDemo.ts:121` | **Le CLI et la démo annoncent « vient de » et transmettent l'angle brut**, que JS, WASI et HTTP documentent « vers ». Cap nord, `--wind-direction 0` (« from the north ») accélère : 375 s contre 488 | **Avec AB01, jamais seul** : ajouter 180° à la frontière CLI et démo. L'inversion seule, proposée par deux rapports, laisserait l'est et l'ouest faux | physique, facades, demo | 🔵 |
+| AB01 | Haute | ✔✔ | `AeroPowerProvider.kt:73`, `Path.kt:350` | **Le vent est appliqué en miroir est-ouest, sur toutes les portes.** L'effet dépend de (vent + cap) au lieu de (vent − cap). CLI, 5 km plats, vent 5 m/s (488 s sans vent) : cap nord, pire direction 180 (670 s) ; cap est, pire direction **90** (670 s), alors que 270 donne 375 s. L'angle signifie donc « vers » au nord et « vient de » à l'est. La conclusion de g31 et la KDoc sont fausses : `PathWindAzimuthTest` ne simule que le plein nord. `dominantHeadwindAzimuthDeg` rend un vent arrière pour un parcours plein est. L'allure terrain lit le même `windAlpha` | `directionRad + π/2` à la place de `π/2 − directionRad` (convention « vers »), sans toucher à `computeBearing`. Test simulé sur 4 ou 8 caps ; `AeroPowerProviderTest` fige l'ancien calcul à l'est. Change toute simulation avec un vent qui n'est pas purement nord-sud | produit, physique | ✅ `180b26c` |
+| AB02 | Haute | ✔✔ | `WindMixin.kt:26`, `WindTab.vue:44`, `useGPXDemo.ts:121` | **Le CLI et la démo annoncent « vient de » et transmettent l'angle brut**, que JS, WASI et HTTP documentent « vers ». Cap nord, `--wind-direction 0` (« from the north ») accélère : 375 s contre 488 | **Avec AB01, jamais seul** : ajouter 180° à la frontière CLI et démo. L'inversion seule, proposée par deux rapports, laisserait l'est et l'ouest faux | physique, facades, demo | ✅ `180b26c` |
 | AB03 | Haute | ✔✔ | `PowerProviderFromData.kt:15`, `PowerComputer.kt:62` | **Rejouer la puissance d'un GPX qui en manque fait rouler à la vitesse plafond.** Le NaN fait tendre `dt` vers 0. CLI `--gpx-power`, 5 km à 6 % : 1339 s complet, 1269 s avec un point manquant, **187 s sans aucune puissance**, code 0, aucun avertissement. Avec l'allure terrain, un seul trou contamine tout le reste (602 s). La démo promet un repli sur une puissance constante qui n'existe pas (`PowerTab.vue:206`) | Refuser `from_data` si aucun point n'a de puissance ; règle documentée pour les trous, posée dans le provider ; rejeter un bilan non fini dans `PowerComputer` | physique, facades, demo | 🔵 |
 | AB04 | Haute | ✔✔ | `Enhancer.kt:203`, `PointPerSecond.kt:42` | **`--no-virtualize` sur un tracé sans `<time>` livre un GPX d'un seul point.** 250 points et 4980 m deviennent 1 point et 0 m, code 0. Le 1 Hz est actif par défaut dans le cœur, le CLI et la démo | Sauter l'étape 8 sans horloge exploitable (`hasUsableClock`, à descendre de `:fit` vers `:gpx`) et le signaler | geometrie, physique | 🔵 |
 | AB05 | Haute | ✔✔ | `PointPerSecond.kt:75`, `GpxToPath.kt:170` | **Un seul point sans `<time>` épuise la mémoire.** Le temps absent vaut 0, donc le plan à 1 Hz compte environ 1,7 milliard d'entrées. CLI `--no-virtualize` : `Java heap space`, code 70. HTTP : 500 et OOM avec 3 points ; `checkSimulatedPoints` borne la longueur, jamais la durée. Variante HTTP : `maxSpeedKmH: 0.00001` et 1 Hz | Borner la taille du plan dans `PointPerSecond`, 413 côté HTTP, et AB06 | geometrie, api | 🔵 |
