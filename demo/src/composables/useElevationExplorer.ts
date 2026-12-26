@@ -39,6 +39,8 @@ export function useElevationExplorer() {
 
     // A slow request for an earlier option set must not paint over a newer profile.
     let requestId = 0;
+    // Same for the files themselves: the last track asked for wins, not the last one to arrive.
+    let loadId = 0;
 
     const setStatus = (text: string, kind: StatusKind) => {
         status.value = text;
@@ -94,6 +96,7 @@ export function useElevationExplorer() {
     };
 
     const clearPath = () => {
+        loadId++;
         requestId++;
         points.value = [];
         profile.value = [];
@@ -112,6 +115,10 @@ export function useElevationExplorer() {
         requestId++;
         points.value = track;
         profile.value = [];
+        if (track.length < 2) {
+            setStatus('This GPX has fewer than two points: no profile to draw.', 'error');
+            return;
+        }
         void updateProfile();
     };
 
@@ -126,19 +133,38 @@ export function useElevationExplorer() {
         return track;
     };
 
-    const loadSample = async (url: string) => {
+    /**
+     * Read a GPX and show it, unless something newer was asked for meanwhile. Resolves to whether
+     * the track is on screen; a failure ends up in the status line, which the view also toasts.
+     */
+    const load = async (read: () => Promise<string>): Promise<boolean> => {
+        const id = ++loadId;
         setStatus('Loading GPX…', 'loading');
-        const response = await fetch(url);
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
+        try {
+            const xml = await read();
+            if (id !== loadId) {
+                return false;
+            }
+            loadTrack(trackFromGpx(xml));
+            return true;
+        } catch (error) {
+            if (id === loadId) {
+                setStatus(`Failed to load GPX file: ${(error as Error).message}`, 'error');
+            }
+            return false;
         }
-        loadTrack(trackFromGpx(await response.text()));
     };
 
-    const loadFile = async (file: File) => {
-        setStatus('Loading GPX…', 'loading');
-        loadTrack(trackFromGpx(await file.text()));
-    };
+    const loadSample = (url: string) =>
+        load(async () => {
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+            return response.text();
+        });
+
+    const loadFile = (file: File) => load(() => file.text());
 
     const stats = computed<ElevationStats | null>(() => {
         const p = profile.value;

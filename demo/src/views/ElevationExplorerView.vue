@@ -54,35 +54,16 @@ const onReliefChange = (next: ReliefMode) => {
 
 const onModeChange = (next: ExplorerMode) => setMode(next);
 
-const onSampleSelect = async (url: string) => {
-    try {
-        await loadSample(url);
+const showWhenLoaded = async (loaded: Promise<boolean>) => {
+    if (await loaded) {
         await nextTick();
         mapRef.value?.fitBounds();
-    } catch (error) {
-        toast.add({
-            color: 'error',
-            title: 'Load Failed',
-            description: 'Failed to load GPX file: ' + (error as Error).message,
-            duration: 5000,
-        });
     }
 };
 
-const onFileUpload = async (file: File) => {
-    try {
-        await loadFile(file);
-        await nextTick();
-        mapRef.value?.fitBounds();
-    } catch (error) {
-        toast.add({
-            color: 'error',
-            title: 'Upload Failed',
-            description: 'Failed to read GPX file: ' + (error as Error).message,
-            duration: 5000,
-        });
-    }
-};
+const onSampleSelect = (url: string) => showWhenLoaded(loadSample(url));
+
+const onFileUpload = (file: File) => showWhenLoaded(loadFile(file));
 
 // Kept alive across tab switches: re-measure the map and the chart on the way back in.
 const resizeAll = () => {
