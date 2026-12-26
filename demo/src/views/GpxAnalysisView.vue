@@ -315,7 +315,7 @@ const loadUIState = (): UIState => {
     return {
         filesSectionVisible: false,
         configVisible: false,
-        fieldsSidebarVisible: true,
+        fieldsSidebarVisible: false,
     };
 };
 

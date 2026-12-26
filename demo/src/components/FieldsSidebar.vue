@@ -43,8 +43,9 @@ const toggleField = (fieldKey: PointFieldProp) => {
 
 <template>
     <!--
-        `modal: false` keeps this a side panel rather than a blocking dialog: it is open by
-        default and the chart behind it must stay usable, which PrimeVue's Drawer allowed.
+        `modal: false` keeps this a side panel rather than a blocking dialog: the chart must stay
+        usable while fields are ticked. It opens over the map, hence the narrow width and closed by
+        default.
     -->
     <UDrawer
         v-model:open="visibleModel"
@@ -52,7 +53,7 @@ const toggleField = (fieldKey: PointFieldProp) => {
         direction="right"
         :handle="false"
         :modal="false"
-        :ui="{ content: 'w-48/100' }"
+        :ui="{ content: 'w-80 max-w-full' }"
     >
         <template #body>
             <UAccordion
