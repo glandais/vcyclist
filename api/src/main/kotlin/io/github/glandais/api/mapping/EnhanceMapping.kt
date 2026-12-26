@@ -132,6 +132,17 @@ fun EnhanceOptionsDto?.toEnhanceOptions(at: String = "/options"): EnhanceOptions
     )
 }
 
+/** These options, or `invalid-option` when their smoothing window is wider than [maxM] metres. */
+fun EnhanceOptions.requireSmoothWindowAtMost(
+    maxM: Double,
+    at: String = "/options",
+): EnhanceOptions {
+    if (elevationSmoothWindowM > maxM) {
+        throw invalidOption("$at/elevationSmoothWindowM", "must be at most $maxM m on this server, was $elevationSmoothWindowM")
+    }
+    return this
+}
+
 /** The DEM source `demSource` names (exact, case-sensitive id), [HttpDefaults.elevationSource] when absent. */
 fun EnhanceOptionsDto?.demSource(at: String = "/options"): ElevationSource {
     val id = this?.demSource ?: return HttpDefaults.elevationSource

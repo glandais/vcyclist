@@ -44,6 +44,8 @@ command line (which win).
 | CORS origins (comma-separated, `*` allowed) | `VCYCLIST_API_CORS_ORIGINS` | none — CORS off |
 | max width or height of a map, pixels | `VCYCLIST_API_MAX_MAP_PIXELS` | 4 096 |
 | max DEM tiles a terrain map may read | `VCYCLIST_API_MAX_MAP_DEM_TILES` | 1 024 |
+| max `maxAnalysisPoints` of `/analysis/climbs` (≥ the engine's default) | `VCYCLIST_API_MAX_CLIMB_ANALYSIS_POINTS` | 10 000 |
+| max `elevationSmoothWindowM` of `/enhance`, metres (≥ the engine's default) | `VCYCLIST_API_MAX_ELEVATION_SMOOTH_WINDOW_M` | 1 000 |
 | DEM tiles each tier of a DEM provider keeps in memory (see below) | `VCYCLIST_API_DEM_CACHE_TILES` | 100 |
 | tile server of `/map/tiles` (`{z}/{x}/{y}` template, `{s}` allowed; checked at startup) | `VCYCLIST_API_MAP_TILE_URL` | none — `/map/tiles` answers 503 |
 | scratch directory (map tile cache, temporary PNGs) | `VCYCLIST_API_CACHE_DIR` | `${java.io.tmpdir}/vcyclist-api` |
@@ -206,6 +208,9 @@ Every response echoes `X-Request-Id` (or generates one), which the logs carry.
   the same limit, for all the paths a file (or `?points=true`) returns together, checked once each
   duration is known and before its points are allocated.
   `/elevation/along` bounds its densified polyline the same way against `MAX_ELEVATION_POINTS`.
+- Two options make a stage quadratic, so the server bounds them: `maxAnalysisPoints` (climb search)
+  and `elevationSmoothWindowM` (elevation smoother). Above the bound the answer is 400
+  `invalid-option`, before any computation.
 - The DEM provider of each `(source, zoom)` is shared **concurrently**, with no lock: its tile cache
   guards itself and downloads a tile once however many requests want it, and the per-host pacer
   keeps the tile server's rate whatever the concurrency. A cold IGN ride (~20 s of fetching per

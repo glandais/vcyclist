@@ -1899,8 +1899,9 @@ components:
           type:
           - number
           - "null"
-          description: 'Half-width of the elevation smoothing kernel, metres. Absent
-            or null: the default published by `GET /api/v1/defaults`.'
+          description: 'Half-width of the elevation smoothing kernel, metres; at most
+            `limits.maxElevationSmoothWindowM`. Absent or null: the default published
+            by `GET /api/v1/defaults`.'
         bridgeDecksEnabled:
           type:
           - boolean
@@ -2452,7 +2453,7 @@ components:
           type:
           - integer
           - "null"
-          description: 'Bound on the points the O(n²) search looks at, at least 2.
+          description: 'Bound on the points the O(n²) search looks at, from 2 to `limits.maxClimbAnalysisPoints`.
             Absent or null: the default published by `GET /api/v1/defaults`.'
     SmoothingOptions:
       type: object
@@ -2540,6 +2541,8 @@ components:
       - computeConcurrency
       - maxMapPixels
       - maxMapDemTiles
+      - maxClimbAnalysisPoints
+      - maxElevationSmoothWindowM
       properties:
         maxBodyBytes:
           type: integer
@@ -2557,6 +2560,10 @@ components:
           type: integer
         maxMapDemTiles:
           type: integer
+        maxClimbAnalysisPoints:
+          type: integer
+        maxElevationSmoothWindowM:
+          type: number
     Defaults:
       type: object
       title: Defaults

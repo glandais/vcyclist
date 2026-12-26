@@ -354,6 +354,21 @@ class EnhanceRoutesTest {
         }
 
     @Test
+    fun `elevationSmoothWindowM is bounded by the server, before any computation`() =
+        apiTestWithApp { app, client ->
+            // The smoother reads every point within the window of every point: unbounded, it is O(n²).
+            val before = app.gateAdmitted()
+            val problem =
+                assertProblem(
+                    client.postGpx("/api/v1/enhance", GpxFixtures.SAMPLE_GPX, """{"options":{"elevationSmoothWindowM":1e9}}"""),
+                    HttpStatusCode.BadRequest,
+                    "invalid-option",
+                )
+            assertEquals(listOf("/options/elevationSmoothWindowM"), problem.errors?.map { it.pointer })
+            assertEquals(before, app.gateAdmitted(), "the compute gate was taken")
+        }
+
+    @Test
     fun `format=summary wins over an Accept that names another format`() =
         apiTest {
             val plain = createClient {}

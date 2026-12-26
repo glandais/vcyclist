@@ -27,6 +27,15 @@ class ApiConfigTest {
     }
 
     @Test
+    fun `the bounds on quadratic options are read, and never below the engine's defaults`() {
+        assertEquals(5_000, fromEnv("MAX_CLIMB_ANALYSIS_POINTS" to "5000").maxClimbAnalysisPoints)
+        assertEquals(300.0, fromEnv("MAX_ELEVATION_SMOOTH_WINDOW_M" to "300").maxElevationSmoothWindowM)
+        assertFailsWith<IllegalArgumentException> { fromEnv("MAX_CLIMB_ANALYSIS_POINTS" to "2999") }
+        assertFailsWith<IllegalArgumentException> { fromEnv("MAX_ELEVATION_SMOOTH_WINDOW_M" to "149") }
+        assertFailsWith<IllegalArgumentException> { fromEnv("MAX_ELEVATION_SMOOTH_WINDOW_M" to "NaN") }
+    }
+
+    @Test
     fun `the DEM cache size is read`() {
         assertEquals(20, fromEnv("DEM_CACHE_TILES" to "20").demCacheTiles)
         assertFailsWith<IllegalArgumentException> { fromEnv("DEM_CACHE_TILES" to "0") }

@@ -54,7 +54,9 @@ data class EnhanceOptionsDto(
     val elevationGainThresholdM: Double? = null,
     @JsonSchema.Description("Compute the filtered elevation gain. $SEE_DEFAULTS")
     val elevationGainEnabled: Boolean? = null,
-    @JsonSchema.Description("Half-width of the elevation smoothing kernel, metres. $SEE_DEFAULTS")
+    @JsonSchema.Description(
+        "Half-width of the elevation smoothing kernel, metres; at most `limits.maxElevationSmoothWindowM`. $SEE_DEFAULTS",
+    )
     val elevationSmoothWindowM: Double? = null,
     @JsonSchema.Description(
         "Allow the bridge-deck correction after `fixElevation`: ride each deck IGN's surface model shows instead " +

@@ -44,6 +44,15 @@ fun ClimbOptionsDto?.toClimbOptions(): ClimbOptions {
     )
 }
 
+/** These options, or `invalid-option` when their quadratic search is allowed more points than [max]. */
+fun ClimbOptions.requireAnalysisPointsAtMost(
+    max: Int,
+    at: String = "/options",
+): ClimbOptions {
+    if (maxAnalysisPoints > max) throw invalidOption("$at/maxAnalysisPoints", "must be at most $max on this server, was $maxAnalysisPoints")
+    return this
+}
+
 /** The DTO [toClimbOptions] reads back into these options, for `GET /defaults`. */
 fun ClimbOptions.toDto(): ClimbOptionsDto =
     ClimbOptionsDto(

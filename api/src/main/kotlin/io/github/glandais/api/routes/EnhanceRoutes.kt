@@ -21,6 +21,7 @@ import io.github.glandais.api.mapping.finiteOrNull
 import io.github.glandais.api.mapping.fitDefaultsDto
 import io.github.glandais.api.mapping.gpxWriteDefaultsDto
 import io.github.glandais.api.mapping.mapDefaultsDto
+import io.github.glandais.api.mapping.requireSmoothWindowAtMost
 import io.github.glandais.api.mapping.toDto
 import io.github.glandais.api.mapping.toPlan
 import io.github.glandais.api.mapping.toPoints
@@ -84,6 +85,7 @@ fun Route.enhanceRoutes() {
             )
         }
         val settings = upload.request.toSettings()
+        settings.options.requireSmoothWindowAtMost(services.config.maxElevationSmoothWindowM)
         val plan = upload.request?.output.toPlan(format)
         val input = upload.parse(services.computeGate, services.config)
         // The path count is known once parsed, before the simulation: a CSV of three tracks is a
@@ -198,6 +200,8 @@ fun Route.enhanceRoutes() {
                         computeConcurrency = config.computeConcurrency,
                         maxMapPixels = config.maxMapPixels,
                         maxMapDemTiles = config.maxMapDemTiles,
+                        maxClimbAnalysisPoints = config.maxClimbAnalysisPoints,
+                        maxElevationSmoothWindowM = config.maxElevationSmoothWindowM,
                     ),
             ),
         )

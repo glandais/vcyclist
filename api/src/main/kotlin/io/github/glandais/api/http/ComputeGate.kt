@@ -23,7 +23,8 @@ import java.util.concurrent.atomic.AtomicLong
  * cancelled for real. The protection against a request that would compute for too long is
  * upstream: `maxTrackPoints` on the parsed input, `maxSimulatedPoints` on what `/enhance` densifies
  * it into (the pipeline's cost follows the track's length, not its input point count), the
- * elevation and map limits, and the analysis options' own bounds.
+ * elevation and map limits, and the server's bounds on the two options that make a stage quadratic
+ * (`maxClimbAnalysisPoints`, `maxElevationSmoothWindowM`).
  */
 class ComputeGate(
     val concurrency: Int,

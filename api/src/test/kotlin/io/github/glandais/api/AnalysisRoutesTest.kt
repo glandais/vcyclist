@@ -84,6 +84,21 @@ class AnalysisRoutesTest {
         }
 
     @Test
+    fun `maxAnalysisPoints is bounded by the server, before any computation`() =
+        apiTestWithApp { app, client ->
+            // The search is O(n²) in this value: unbounded, one request holds a permit for minutes.
+            val before = app.gateAdmitted()
+            val problem =
+                assertProblem(
+                    client.climbs(request = """{"options":{"maxAnalysisPoints":200000}}"""),
+                    HttpStatusCode.BadRequest,
+                    "invalid-option",
+                )
+            assertEquals(listOf("/options/maxAnalysisPoints"), problem.errors?.map { it.pointer })
+            assertEquals(before, app.gateAdmitted(), "the compute gate was taken")
+        }
+
+    @Test
     fun `an unknown climb key is listed`() =
         apiTest { client ->
             val problem =

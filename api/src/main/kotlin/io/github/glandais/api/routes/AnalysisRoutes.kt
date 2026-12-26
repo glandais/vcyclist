@@ -9,6 +9,7 @@ import io.github.glandais.api.dto.RacingLineResponse
 import io.github.glandais.api.http.receiveGpxInput
 import io.github.glandais.api.http.receiveGpxUpload
 import io.github.glandais.api.mapping.finiteOrNull
+import io.github.glandais.api.mapping.requireAnalysisPointsAtMost
 import io.github.glandais.api.mapping.toClimbOptions
 import io.github.glandais.api.mapping.toDto
 import io.github.glandais.api.mapping.toRacingLineOptions
@@ -36,7 +37,11 @@ fun Route.analysisRoutes() {
         val services = call.apiServices
         val upload = call.receiveGpxUpload(ClimbRequest.serializer(), services.config)
         // Mapped before the parse: an out-of-domain option is a 400 that never takes the gate.
-        val options = upload.request?.options.toClimbOptions()
+        val options =
+            upload.request
+                ?.options
+                .toClimbOptions()
+                .requireAnalysisPointsAtMost(services.config.maxClimbAnalysisPoints)
         val input = upload.parse(services.computeGate, services.config)
         val tracks =
             services.computeGate.run {

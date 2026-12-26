@@ -23,7 +23,7 @@ data class ClimbOptionsDto(
     val maxDiffRealGrade: Double? = null,
     @JsonSchema.Description("Exponent of the grade when scoring a candidate. $SEE_DEFAULTS")
     val booster: Double? = null,
-    @JsonSchema.Description("Bound on the points the O(n²) search looks at, at least 2. $SEE_DEFAULTS")
+    @JsonSchema.Description("Bound on the points the O(n²) search looks at, from 2 to `limits.maxClimbAnalysisPoints`. $SEE_DEFAULTS")
     val maxAnalysisPoints: Int? = null,
 )
 

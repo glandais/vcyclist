@@ -1,6 +1,8 @@
 package io.github.glandais.api
 
 import io.github.glandais.elevation.ElevationProviderConfig
+import io.github.glandais.engine.climb.ClimbOptions
+import io.github.glandais.engine.path.ElevationStep
 import java.io.File
 import java.net.URI
 import java.net.URISyntaxException
@@ -27,6 +29,11 @@ import java.net.URISyntaxException
  *   bounds a render's heap at `4 · maxMapPixels²` bytes
  * @property maxMapDemTiles DEM tiles a terrain map may read, estimated from its frame before
  *   rendering: a frame wider than that at the requested DEM zoom is 400 `invalid-option`
+ * @property maxClimbAnalysisPoints largest `maxAnalysisPoints` of `/analysis/climbs`, above which 400
+ *   `invalid-option`: the climb search is quadratic in it. At least the engine's own default
+ * @property maxElevationSmoothWindowM largest `elevationSmoothWindowM` of `/enhance`, in metres, above
+ *   which 400 `invalid-option`: the smoother reads every point of the window for every point. At
+ *   least the engine's own default
  * @property demCacheTiles decoded DEM tiles kept in memory by each tier of a DEM provider (see
  *   `ElevationGateway`): 1 MiB a tile for Mapterhorn, 256 KiB for IGN. Not a limit on requests
  * @property mapTileUrlTemplate tile server for tiled maps; `null` disables them (503). An http(s) URL
@@ -46,6 +53,8 @@ data class ApiConfig(
     val corsOrigins: List<String> = emptyList(),
     val maxMapPixels: Int = 4096,
     val maxMapDemTiles: Int = 1024,
+    val maxClimbAnalysisPoints: Int = 10_000,
+    val maxElevationSmoothWindowM: Double = 1_000.0,
     val demCacheTiles: Int = ElevationProviderConfig().cacheSize,
     val mapTileUrlTemplate: String? = null,
     val cacheDir: File = File(System.getProperty("java.io.tmpdir"), "vcyclist-api"),
@@ -60,6 +69,16 @@ data class ApiConfig(
         require(computeConcurrency > 0) { "computeConcurrency must be positive, was $computeConcurrency" }
         require(maxMapPixels > 0) { "maxMapPixels must be positive, was $maxMapPixels" }
         require(maxMapDemTiles > 0) { "maxMapDemTiles must be positive, was $maxMapDemTiles" }
+        // Below the engine's default, a request that names nothing would be refused.
+        val climbDefault = ClimbOptions.DEFAULT.maxAnalysisPoints
+        require(maxClimbAnalysisPoints >= climbDefault) {
+            "maxClimbAnalysisPoints must be at least $climbDefault, the engine's default, was $maxClimbAnalysisPoints"
+        }
+        val windowDefault = ElevationStep.DEFAULT_SMOOTH_WINDOW_M
+        require(maxElevationSmoothWindowM.isFinite() && maxElevationSmoothWindowM >= windowDefault) {
+            "maxElevationSmoothWindowM must be finite and at least $windowDefault, the engine's default, " +
+                "was $maxElevationSmoothWindowM"
+        }
         require(demCacheTiles > 0) { "demCacheTiles must be positive, was $demCacheTiles" }
         mapTileUrlTemplate?.let(::requireTileUrlTemplate)
     }
@@ -143,6 +162,14 @@ data class ApiConfig(
                     envOf("MAX_MAP_DEM_TILES")?.let {
                         parse("${ENV_PREFIX}MAX_MAP_DEM_TILES", it, String::toIntOrNull)
                     } ?: defaults.maxMapDemTiles,
+                maxClimbAnalysisPoints =
+                    envOf("MAX_CLIMB_ANALYSIS_POINTS")?.let {
+                        parse("${ENV_PREFIX}MAX_CLIMB_ANALYSIS_POINTS", it, String::toIntOrNull)
+                    } ?: defaults.maxClimbAnalysisPoints,
+                maxElevationSmoothWindowM =
+                    envOf("MAX_ELEVATION_SMOOTH_WINDOW_M")?.let {
+                        parse("${ENV_PREFIX}MAX_ELEVATION_SMOOTH_WINDOW_M", it, String::toDoubleOrNull)
+                    } ?: defaults.maxElevationSmoothWindowM,
                 demCacheTiles =
                     envOf("DEM_CACHE_TILES")?.let { parse("${ENV_PREFIX}DEM_CACHE_TILES", it, String::toIntOrNull) }
                         ?: defaults.demCacheTiles,

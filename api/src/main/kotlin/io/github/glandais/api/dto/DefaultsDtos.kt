@@ -51,6 +51,8 @@ data class DefaultsDto(
  * @property computeConcurrency computations run at once; the others wait for the timeout
  * @property maxMapPixels a map wider or taller than this is 400 `invalid-option`
  * @property maxMapDemTiles a terrain map whose frame covers more DEM tiles is 400 `invalid-option`
+ * @property maxClimbAnalysisPoints a larger `maxAnalysisPoints` is 400 `invalid-option`
+ * @property maxElevationSmoothWindowM a larger `elevationSmoothWindowM` is 400 `invalid-option`
  */
 @Serializable
 @SerialName("Limits")
@@ -63,4 +65,6 @@ data class LimitsDto(
     val computeConcurrency: Int,
     val maxMapPixels: Int,
     val maxMapDemTiles: Int,
+    val maxClimbAnalysisPoints: Int,
+    val maxElevationSmoothWindowM: Double,
 )

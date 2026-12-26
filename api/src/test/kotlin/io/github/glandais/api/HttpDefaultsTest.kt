@@ -195,6 +195,8 @@ class HttpDefaultsTest {
                     computeConcurrency = config.computeConcurrency,
                     maxMapPixels = config.maxMapPixels,
                     maxMapDemTiles = config.maxMapDemTiles,
+                    maxClimbAnalysisPoints = config.maxClimbAnalysisPoints,
+                    maxElevationSmoothWindowM = config.maxElevationSmoothWindowM,
                 ),
                 published.limits,
             )
