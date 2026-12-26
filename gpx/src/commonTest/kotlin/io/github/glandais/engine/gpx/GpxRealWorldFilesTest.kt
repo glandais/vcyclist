@@ -139,4 +139,16 @@ class GpxRealWorldFilesTest {
             assertEquals("ab$clef", read.waypoints.single().name, bad.toString(16))
         }
     }
+
+    // --- highway ------------------------------------------------------------------------
+
+    @Test
+    fun highwaySurvivesAWriterRoundTrip() {
+        val doc = GpxParser.parse(point("<extensions><highway>secondary</highway></extensions>"))
+        val xml = GpxWriter.write(doc)
+        val read = GpxParser.parse(xml)
+        assertEquals("secondary", read.tracks[0].points[0].highway)
+        assertEquals(6.0, read.firstTrackAsPath().roadWidth(0))
+        assertTrue("highway" !in GpxWriter.write(doc, writeExtensions = false))
+    }
 }

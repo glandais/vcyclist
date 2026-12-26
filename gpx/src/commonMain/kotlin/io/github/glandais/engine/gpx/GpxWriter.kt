@@ -117,14 +117,15 @@ object GpxWriter {
         // would be valid but noise, and would break a byte comparison with a reference file.
         // `xsi` stays either way — it carries schemaLocation, which is about GPX itself.
         if (writeExtensions) w.setPrefix(PREFIX_GARMIN_TPX, NS_GARMIN_TPX)
-        // `vc` is declared only when something actually uses it — a point width or a track-level
-        // default — so a file with no widths carries no namespace it does not need.
-        val hasRoadWidth =
+        // `vc` is declared only when something actually uses it — a point width, a track-level
+        // default or a way class — so a file with none carries no namespace it does not need.
+        val needsVcyclist =
             writeExtensions &&
                 document.tracks.any { t ->
-                    (t.kind == GpxPathKind.TRACK && t.roadWidthM.finite() != null) || t.points.any { it.roadWidthM.finite() != null }
+                    (t.kind == GpxPathKind.TRACK && t.roadWidthM.finite() != null) ||
+                        t.points.any { it.roadWidthM.finite() != null || it.highway != null }
                 }
-        if (hasRoadWidth) w.setPrefix(PREFIX_VCYCLIST, NS_VCYCLIST)
+        if (needsVcyclist) w.setPrefix(PREFIX_VCYCLIST, NS_VCYCLIST)
 
         w.startTag(NS_GPX, "gpx", "")
         // Root attributes.
@@ -134,7 +135,7 @@ object GpxWriter {
         w.namespaceAttr("", NS_GPX)
         w.namespaceAttr(PREFIX_XSI, NS_XSI)
         if (writeExtensions) w.namespaceAttr(PREFIX_GARMIN_TPX, NS_GARMIN_TPX)
-        if (hasRoadWidth) w.namespaceAttr(PREFIX_VCYCLIST, NS_VCYCLIST)
+        if (needsVcyclist) w.namespaceAttr(PREFIX_VCYCLIST, NS_VCYCLIST)
         w.attribute(NS_XSI, "schemaLocation", PREFIX_XSI, SCHEMA_LOCATION)
 
         writeMetadata(w, document.name)
@@ -255,11 +256,13 @@ object GpxWriter {
         val powerW = p.powerW.finite()
         val roadWidthM = p.roadWidthM.finite()
         val hasGarminExt = p.heartRate != null || p.cadence != null || temperatureC != null
-        if (writeExtensions && (hasGarminExt || powerW != null || roadWidthM != null)) {
+        if (writeExtensions && (hasGarminExt || powerW != null || roadWidthM != null || p.highway != null)) {
             w.startTag(NS_GPX, "extensions", "")
             // <power> at extensions root, non-namespaced — matches sample.gpx convention.
             powerW?.let { writeSimpleText(w, "power", GpxDecimal.format(it)) }
             roadWidthM?.let { writeRoadWidth(w, it) }
+            // The OSM class the parser read: without it a re-saved file loses its inferred width.
+            p.highway?.let { writeNamespaced(w, NS_VCYCLIST, "highway", PREFIX_VCYCLIST, it) }
             if (hasGarminExt) {
                 w.startTag(NS_GARMIN_TPX, "TrackPointExtension", PREFIX_GARMIN_TPX)
                 p.heartRate?.let {
@@ -316,7 +319,7 @@ object GpxWriter {
         text: String,
     ) {
         w.startTag(namespace, localName, prefix)
-        w.text(text)
+        w.text(GpxXmlRepair.stripIllegalControlChars(text)?.first ?: text)
         w.endTag(namespace, localName, prefix)
     }
 }
