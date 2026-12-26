@@ -12,11 +12,13 @@ For *using* the library, start at [`README.md`](README.md). This file is about w
 | **`:fit`** | Garmin FIT encoding. `FitCourse` model, unit conversions and `FitEncoder` itself, all in `commonMain` over [`fit-kotlin-sdk`](https://github.com/glandais/fit-kotlin-sdk). One encoder, byte-identical output on every target, no vendor SDK for consumers to install. | JVM, JS Node, JS browser, WASI |
 | **`:map`** | Static map rendering: Web Mercator projection, framing, tile download + cache, PNG output (`java.awt` / `ImageIO`). No default tile source — see [`map/README.md`](map/README.md) for the usage-policy obligations. **Nothing may depend on it.** | JVM only |
 | **`:cli`** | Command-line tool (picocli). Not published as a library — distributed as an executable jar. | JVM only |
+| **`:api`** | Ktor HTTP API over the engine. Not published; nothing may depend on it. See [`api/README.md`](api/README.md). | JVM only |
+| **`:bom`** | The `vcyclist-bom` POM: pins every published artifact and `fit-kotlin-sdk`. No code. | — |
 | **`:codegen`** | Regenerates `GeneratedPath.kt` + `PointFieldAccessors.kt` from `PointField`. Run only when the field list changes. | JVM only |
 | **`demo/`** | Vue 3 + Vite browser demo, two routes. Not published. | — |
 
-`:cli`, `:codegen` and `demo/` are not published. The other five go to Maven Central as
-`io.github.glandais:vcyclist-<module>`; `:engine` and `:elevation` also go to npm.
+`:cli`, `:api`, `:codegen` and `demo/` are not published as libraries. The other six go to Maven
+Central as `io.github.glandais:vcyclist-<module>`; `:engine` and `:elevation` also go to npm.
 
 ## Build & test
 
@@ -58,7 +60,7 @@ vcyclist/
 │   ├── ledgers/              # living inventories (improvements, warnings, surface coverage)
 │   ├── research/             # solo-rider simulation research report
 │   └── archive/              # finished plans + the task specs that built the project
-├── gpx/  elevation/  engine/  fit/  map/  cli/  codegen/
+├── gpx/  elevation/  engine/  fit/  map/  cli/  api/  bom/  codegen/
 ├── demo/                     # Vue/Vite browser demo
 └── tools/                    # reference WASI hosts
 ```
@@ -76,10 +78,10 @@ vcyclist/
   [`docs/guides/using-from-java.md`](docs/guides/using-from-java.md).
 - **The `Enhancer` stage order is load-bearing.** If you change it, update `Enhancer.kt`'s
   docstring, the `README.md` diagram, and run a CLI smoke.
-- **A capability must cross six surfaces**: core → CLI → JS (`EngineJsApi`) → WASI
-  (`WasiOptions`) → JVM/Java (`*Jvm.kt` + a Java test) → **a control in the demo's UI**, then a row
-  in [`docs/ledgers/surface-coverage.md`](docs/ledgers/surface-coverage.md). This has been forgotten
-  three times; the matrix is the only check. The demo's TypeScript needs no edit — `index.d.ts` is
+- **A capability must cross seven surfaces**: core → CLI → JS (`EngineJsApi`) → WASI
+  (`WasiOptions`) → JVM/Java (`*Jvm.kt` + a Java test) → **a control in the demo's UI** → HTTP
+  (`:api`), then a row in [`docs/ledgers/surface-coverage.md`](docs/ledgers/surface-coverage.md).
+  This has been forgotten three times; the matrix is the only check. The demo's TypeScript needs no edit — `index.d.ts` is
   generated from the façade — and that is exactly why an export is not a crossing: only a control a
   human can reach counts. Defaults come from `EngineConstants` for physics and from the stage's own
   options object for the pipeline, never a literal — the façades once hardcoded 250 W against the

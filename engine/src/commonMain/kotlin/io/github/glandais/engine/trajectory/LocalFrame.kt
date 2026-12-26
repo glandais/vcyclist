@@ -163,10 +163,9 @@ internal object LocalFrame {
      * `NaN` means "not computed" (an unfittable curvature station): it stays `NaN` in the output
      * and is left out of its neighbours' averages, rather than spreading across the window.
      *
-     * This is `ElevationSmoother.smooth`'s algorithm. It is reimplemented rather than reused
-     * because that object is hard-wired to `List<CoordinatesElevation>`, and this stage works on
-     * bare `DoubleArray`s — building a list of coordinate objects per axis per call would allocate
-     * two objects per point for nothing.
+     * **Not** `ElevationSmoother.smoothProfile`, which integrates the profile by path length: this
+     * one weights each *sample*. The curvature defaults were tuned on this weighting, so the two are
+     * not interchangeable.
      */
     internal fun smooth(
         v: DoubleArray,

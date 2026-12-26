@@ -22,8 +22,8 @@ import kotlin.math.sin
  *   collapsed corridor is far easier to diagnose when you can see whether the road collapsed it or
  *   a clamp did.
  * @property lateralOffsetM the solved line, metres from the reference, positive left
- * @property trajectoryCurvature the **exact** curvature of that line, m⁻¹, not the linearisation
- *   the solver minimised; `NaN` at a station no regression window could fit
+ * @property trajectoryCurvature the curvature of that line, m⁻¹, **measured** on its geometry rather
+ *   than read off the linearisation the solver minimised; `NaN` at a station no regression window could fit
  * @property newtonIterations projected-Newton iterations taken
  * @property relativeGradient final `‖g_F‖_∞` relative to the initial gradient — scale-free, so it
  *   means the same on a 5 m fixture and a 500 km route

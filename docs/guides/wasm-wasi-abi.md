@@ -623,8 +623,8 @@ Three things have no JS counterpart: `vcAbiVersion`, `vcSetElevationConfig`,
 - **No concurrency.** One instance, one caller, tiles fetched one at a time.
 - **`vcWriteGpxTracks` drops waypoints**, as noted above. Keep them from
   `vcParseGpxWaypointsJson` and merge them yourself if you need them.
-- **`vcPathToCsv` / `vcPathToJson` do not accept `fields` or `lineSeparator`** — `requireOnly`
-  **rejects** them, it does not ignore them, so every export writes all 43 `PointField`s.
+- **`vcPathToCsv` / `vcPathToJson` do not accept `fields`** — `requireOnly` **rejects** it, it does
+  not ignore it, so every export writes every field.
 - **`vcWriteGpxTracks` names every track alike.** One `trackName` for N tracks; per-track names
   would be a wire-format addition, not a bug fix.
 

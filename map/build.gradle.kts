@@ -9,8 +9,7 @@ kotlin {
 
 dependencies {
     api(project(":gpx"))
-    // Not used yet; g15 renders an elevation profile and will need it. Declared here so the
-    // module's dependency surface is settled once rather than churned per task.
+    // `api`, not `implementation`: `SrtmMapProducer` takes an `ElevationProvider`.
     api(project(":elevation"))
     // `SrtmMapProducer` wraps the provider's suspend API in `runBlocking`: this module is
     // JVM-only and rendering is synchronous by nature, so `suspend` stops here rather than

@@ -19,8 +19,8 @@ enum class ElevationSource(
     val id: String,
 ) {
     /**
-     * Mapterhorn's Terrarium WebP tiles, worldwide. The default, and what every door used before
-     * there was a choice.
+     * Mapterhorn's Terrarium WebP tiles, worldwide. What [IGN_LIDAR_HD], the default, falls back to, and
+     * the default of a door whose host serves one layer ([SINGLE_LAYER_DEFAULT]).
      *
      * A fused product: Copernicus GLO-30 worldwide, national models where they exist. In France
      * that is IGN LiDAR HD itself, subsampled to the zoom asked for (served up to z17, which

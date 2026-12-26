@@ -332,7 +332,7 @@ Current runtime deps :
 | Package | `dependencies` | Notes |
 |---|---|---|
 | `@glandais/vcyclist-elevation` (JS) | `@jsquash/webp@1.4.0` | Used on Node.js / Bun for WebP decoding of Terrarium tiles ; the browser branch decodes via `createImageBitmap` + canvas instead. Loaded lazily via `eval('require')` so browser bundlers do not include it. |
-| `@glandais/vcyclist-engine` (JS) | `@js-joda/core@3.2.0` + `@jsquash/webp@1.4.0` | `@js-joda/core` from `kotlinx-datetime`. `@jsquash/webp` is transitive via the `api(project(":elevation"))` dep. |
+| `@glandais/vcyclist-engine` (JS) | `@jsquash/webp@1.4.0` | Transitive via the `api(project(":elevation"))` dep. |
 
 Browser consumers : the `eval('require')('@jsquash/webp/decode.js')` call is opaque to
 webpack / Rollup / Vite static analyzers, so the package is installed in `node_modules` but

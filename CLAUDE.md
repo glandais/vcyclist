@@ -325,7 +325,7 @@ Never compare `Double` with `==`.
 `gradle/libs.versions.toml` is the source of truth for versions. Notable: Gradle 9.9.4 (wrapper),
 Kotlin 2.5.0 (Kotlin/Wasm is Stable, `@WasmExport`/`@WasmImport` are not), kotlinx-coroutines, xmlutil,
 TwelveMonkeys imageio-webp (JVM) / `@jsquash/webp` (JS), ktlint, picocli (`:cli`),
-fit-kotlin-sdk (`:fit`), Ktor 3.6.0 + kotlinx-serialization + logback (`:api` only).
+fit-kotlin-sdk (`:fit`), Ktor 3.6.3 + kotlinx-serialization + logback (`:api` only).
 
 ## Where to find things
 

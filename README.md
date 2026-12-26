@@ -54,7 +54,9 @@ cornering and braking sharing one friction-ellipse budget, a configurable rider 
 **Out**: GPX, Garmin FIT courses, CSV, column-oriented JSON, static PNG maps — plus climb
 detection, a racing-line report and worst-case wind analysis.
 
-Four doors reach the same engine, and a capability is available from all of them unless noted:
+Five doors reach the same engine. The table covers the four you run or embed, and a capability is
+available from all of them unless noted. The fifth is an HTTP API over the same pipeline, exports,
+analyses, DEM and maps: its endpoints are in [`api/README.md`](api/README.md).
 
 | Capability | CLI | Kotlin / Java | JavaScript / TS | WASI |
 |---|---|---|---|---|
@@ -92,8 +94,8 @@ want DEM lookups without the physics.
 
 ```kotlin
 dependencies {
-    implementation("io.github.glandais:vcyclist-engine:4.2.1")     // pulls -jvm / -js per target
-    implementation("io.github.glandais:vcyclist-elevation:4.2.1")
+    implementation("io.github.glandais:vcyclist-engine:VERSION")     // pulls -jvm / -js per target
+    implementation("io.github.glandais:vcyclist-elevation:VERSION")
 }
 ```
 
@@ -103,11 +105,11 @@ dependencies {
 <dependency>
   <groupId>io.github.glandais</groupId>
   <artifactId>vcyclist-engine-jvm</artifactId>
-  <version>4.2.1</version>
+  <version>VERSION</version>
 </dependency>
 ```
 
-The badges above are the source of truth for the current version. KMP consumers get the
+Replace `VERSION` with the current one, which the badges above show. KMP consumers get the
 platform-specific variant automatically; from plain Maven, name the `-jvm` artifact yourself.
 
 To keep several `vcyclist-*` artifacts on one version — or to compile against
@@ -124,7 +126,8 @@ published separately.
 
 The CLI is an application, not a library, so it is **not** on Maven Central: download
 `vcyclist-cli-<version>-all.jar` from a [GitHub release](https://github.com/glandais/vcyclist/releases).
-The WASI module is built from source (below) rather than published to a registry.
+The same releases carry the standalone `vcyclist-engine.wasm` and its `.sha256`; the module is also
+on Maven Central, as `io.github.glandais:vcyclist-engine:VERSION:wasi@wasm`.
 
 **Requirements**: Java 21+ for the JVM and CLI; Node ≥ 18 (22+ recommended) or Bun for JavaScript;
 a WASI runtime with the `function-references`, `gc` and `exceptions` proposals — wasmtime 49+ is
@@ -202,6 +205,8 @@ report, the standalone elevation API, and the Node/Bun specifics.
 
 `:engine` links a standalone WASI module, so the whole pipeline runs inside wasmtime, WasmEdge,
 wazero, or an embedding in Go, Rust, Python or the JVM.
+
+Download it from a release, or build it:
 
 ```bash
 ./gradlew :engine:wasmModule       # -> engine/build/wasm/vcyclist-engine.wasm + .sha256

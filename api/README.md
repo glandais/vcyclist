@@ -129,12 +129,13 @@ responses; a file has no room for them.
 After `fixElevation`, two corrections run unless `options.bridgeDecksEnabled` /
 `options.tunnelsEnabled` turn them off (both default `true`, published by `GET /defaults`):
 bridge decks ridden from IGN's surface model, which only `demSource: "ign-lidar-hd"` at its
-default zoom provides, and tunnels flattened between their portals on any source. Each summary
+default zoom provides, and tunnels flattened between their portals where the terrain was measured
+(`options.tunnelScope`, `everywhere` to lift that). Each summary
 track says what they did:
 
 ```json
 "elevationCorrections": {"bridgeDecks": "fetch-failed", "bridgeDecksApplied": 0, "bridgeDecksDropped": 0,
-                         "tunnels": "none-found", "tunnelsApplied": 0, "tunnelsDropped": 0,
+                         "tunnels": "none-found", "tunnelsApplied": 0, "tunnelsDropped": 0, "tunnelsOutOfScope": 0,
                          "warnings": ["bridge decks: a terrain- or surface-model tile could not be read; …"],
                          "terrain": {"ignLidarHdKm": 41.3, "mapterhornMeasuredKm": 0.4, "mapterhornKm": 0.0,
                                      "otherKm": 0.0, "noDataKm": 0.0, "fallbackAfterErrorKm": 0.0, "failedTiles": 0}}

@@ -475,9 +475,9 @@ only on measured terrain, the remaining cost was the download. Measured with the
 +0.1 %, nine bridge decks ridden; the Stelvio fixture (Italy) asked IGN for nothing. WASI keeps
 Mapterhorn (`ElevationSource.SINGLE_LAYER_DEFAULT`): its host serves one layer and cannot fall back,
 so IGN there would read 0 m abroad and ride no deck. The demo's elevation explorer keeps Mapterhorn
-too: it reads whole map areas. On the HTTP door one provider per source is used by one request at a
-time (`ElevationGateway`), so a cold IGN ride (~20 s per 130 km) holds back the next IGN request
-for as long; warm, as before.
+too: it reads whole map areas. On the HTTP door concurrent requests share one provider per source
+(`ElevationGateway`): a cold IGN ride (~20 s per 130 km) does not hold back the next one, and a tile
+both need is downloaded once.
 
 The IGN source is the same service `leaflet-relief` renders: the Géoplateforme raster WMS
 (`data.geopf.fr/wms-r/wms`, layer `IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.WGS84G`),

@@ -250,19 +250,16 @@ external interface CyclistDto {
      * cornering grip and braking together — wet cuts cornering speed by 1.58× and braking to
      * 0.23 g. Any other value throws.
      *
-     * **The preset wins over [maxLeanAngleDeg] and [maxBrakeG] when present**, which is the
-     * opposite of the CLI, where an explicit `--cyclist-max-angle` overrides `--road-condition`.
-     * The CLI can tell "not given" from "given" because its fields are nullable ; here they are
-     * not, so a JS caller always supplies all six and "explicit wins" would make the preset
-     * unreachable. Omit `roadCondition` to keep the raw values — that is the pre-R9 behaviour, and
-     * `"dry"` reproduces the shipped defaults bit-for-bit anyway.
+     * **The preset wins over [maxLeanAngleDeg] and [maxBrakeG] when present**, as on every other
+     * door. Omit `roadCondition` to keep the raw values ; `"dry"` reproduces the shipped defaults
+     * bit-for-bit.
      */
     val roadCondition: String?
 }
 
 /**
  * JS-side mirror of [Bike]. Pass `null` to use defaults (Crr 0.004, road-bike inertias,
- * 0.7 m wheel radius, 0.95 drivetrain efficiency).
+ * 0.35 m wheel radius, 0.95 drivetrain efficiency).
  */
 external interface BikeDto {
     val crr: Double
@@ -331,7 +328,7 @@ external interface PowerProviderDto {
 /**
  * Catalog entry for a [PointField]. Exposed to JS
  * via [fieldDefinitions] so consumers can render generic field-pickers without hard-coding
- * the 43-entry list.
+ * the list.
  */
 external interface FieldDefinitionDto {
     val prop: String
@@ -784,7 +781,7 @@ private fun defaultJsOptions(): EnhanceOptions =
 // The `enhanceWithCourse` façade lets a JS caller build a full [CoursePhysics] (cyclist + bike
 // + wind + power provider) from JSON-like DTO inputs and run the enhancement pipeline.
 // `getField` and `fieldDefinitions` expose
-// generic per-field access for the demo's UI which needs to plot any of the 43 fields.
+// generic per-field access for the demo's UI which needs to plot any field.
 
 /**
  * Convert a JS [CyclistDto] (or `null` → defaults) into a [Cyclist]. Note : the [Cyclist]
@@ -993,7 +990,7 @@ fun getField(
 }
 
 /**
- * Enumerate the 43-entry [PointField] catalog as JS-friendly [FieldDefinitionDto] objects.
+ * Enumerate the [PointField] catalog as JS-friendly [FieldDefinitionDto] objects.
  * UIs use this to render generic field-pickers without hard-coding the list.
  */
 @JsExport
@@ -1026,7 +1023,7 @@ fun pathLongitudeDeg(
 ): Double = path.longitudeDeg(i)
 
 /**
- * Serialise [path] to CSV (all 36 [PointField]s, one row per point) — see [CsvWriter] / task g06.
+ * Serialise [path] to CSV (every [PointField], one row per point) — see [CsvWriter] / task g06.
  * Lets a browser demo offer an "Export CSV" button without a server round-trip : the caller
  * wraps the returned `String` in a `Blob` and triggers a download via
  * `URL.createObjectURL`.

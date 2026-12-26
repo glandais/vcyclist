@@ -56,7 +56,7 @@ For documents with several `<trk>` or several `<trkseg>`:
 ```js
 const tracks   = parseGpxTracks(gpxXml);     // one path per <trk> *and* per <rte>
 const segments = parseGpxSegments(gpxXml);   // one path per <trkseg>, always continuous
-const points   = parseGpxWaypoints(gpxXml);  // <wpt> elements as {latitude, longitude, …}
+const points   = parseGpxWaypoints(gpxXml);  // <wpt> elements as {latitudeDeg, longitudeDeg, …}
 ```
 
 Concatenating segments folds the pause between them into `totalDistance` — a `<trkseg>` boundary
@@ -133,9 +133,10 @@ The options object (`EnhanceOptionsDto`) is entirely optional, field by field:
 | `elevationGainEnabled` / `elevationGainPreset` / `elevationGainThresholdM` | `true` / `"dem"` / preset's | how the reported climbing is measured — `"raw"`, `"barometric"`, `"dem"`, `"gps"` |
 | `elevationSmoothWindowM` | 150 m | elevation-smoother half-width; decides the gradients ridden, and so the duration (the reported climbing is measured before it) |
 | `bridgeDecksEnabled` | `true` | **allow** riding bridge decks read from IGN's surface model after `fixElevation`; effective only with `demSource: "ign-lidar-hd"` at its default zoom, `"unavailable"` otherwise. `false` saves the surface-model fetches |
-| `tunnelsEnabled` | `true` | allow flattening detected tunnels between their portals, on any DEM; turn off on trails with steep real knolls, or where only GLO-30 covers the route |
+| `tunnelsEnabled` | `true` | allow flattening detected tunnels between their portals; turn off on trails with steep real knolls |
+| `tunnelScope` | `"measured-terrain"` | where a tunnel may be flattened: only on measured terrain (IGN LiDAR HD, Mapterhorn in France), or `"everywhere"` |
 | `demZoom` | the source's (12, or 15 for IGN) | Web-Mercator zoom for the DEM lookup, only used with `fixElevation` |
-| `demSource` | `"mapterhorn"` | DEM `fixElevation` reads: `"mapterhorn"` or `"ign-lidar-hd"` (France, Mapterhorn elsewhere) |
+| `demSource` | `"ign-lidar-hd"` | DEM `fixElevation` reads: `"ign-lidar-hd"` (France, Mapterhorn elsewhere) or `"mapterhorn"` (worldwide, far fewer bytes) |
 
 Three of those defaults — no DEM fetch, no 1 Hz resample, no simplify — are the **JavaScript
 façade's**, not the engine's. Ask for them explicitly if you want the full pipeline.
@@ -254,10 +255,10 @@ no `waypoints` parameter, so a load → enhance → write round trip through the
 of the source file. Parse them with `parseGpxWaypoints` and write through `writeGpxTracks` if you
 need them to survive.
 
-`pathToCsv` has exactly three parameters and `pathToJson` two, so **`decimals`, `includeMeta`,
-`fields` and `lineSeparator` are unreachable from JavaScript** although the core writers accept
-them and the WASI door exposes three of them. Every export therefore writes all 43 `PointField`s.
-Step S4 closes this.
+`pathToCsv(path, separator, unitsInHeader, decimals?, lineSeparator?)` and
+`pathToJson(path, pretty, decimals?, includeMeta?)` keep the core writers' default for an omitted
+or `null` optional argument. The writers' `fields` option is **unreachable from JavaScript**: every
+export writes every field.
 
 ### Which power lands in `<power>`
 

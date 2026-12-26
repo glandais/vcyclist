@@ -64,17 +64,24 @@ kotlin {
 
 // ── Source-text tests need their sources declared as inputs ──────────────────────────────────
 //
-// `DocumentedFieldCountTest` reads four prose documents and compares the number they quote to
-// `PointField.COUNT`. Its own KDoc recorded the caveat that they were not declared inputs, so the
-// task went UP-TO-DATE on a prose-only change and a breakage sat unnoticed for two commits. This
-// closes it.
+// `DocumentedFieldCountTest` reads prose documents, the guides and the KDoc of three modules, and
+// compares the numbers they quote to `PointField.COUNT`. Its own KDoc recorded the caveat that they
+// were not declared inputs, so the task went UP-TO-DATE on a prose-only change and a breakage sat
+// unnoticed for two commits. This closes it.
 tasks.named<Test>("jvmTest") {
     inputs
         .files(
             rootProject.file("CLAUDE.md"),
             rootProject.file("CONTRIBUTING.md"),
             rootProject.file("demo/README.md"),
-            rootProject.file("docs/guides/using-from-javascript.md"),
         ).withPropertyName("documentedFieldCountClaims")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .files(
+            fileTree(rootProject.file("docs/guides")) { include("*.md") },
+            listOf("gpx", "elevation", "engine").map { module ->
+                fileTree(rootProject.file("$module/src")) { include("*Main/**/*.kt") }
+            },
+        ).withPropertyName("scannedFieldCounts")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }
