@@ -315,4 +315,28 @@ class ElevationStepTest {
             assertTrue(abs(out.elevation(0)) <= 400.0)
             assertTrue(abs(out.elevation(1)) <= 400.0)
         }
+
+    // ---- AB14. a new terrain forgets the profile kept from the previous one ----
+
+    @Test
+    fun fixElevation_drops_the_source_elevation_of_a_previous_smoothing() =
+        runTest {
+            val src =
+                buildPath(
+                    latDeg = doubleArrayOf(0.0, 0.0, 0.0),
+                    lonDeg = doubleArrayOf(0.0, 0.001, 0.002),
+                    eleM = doubleArrayOf(100.0, 110.0, 120.0),
+                )
+            val once = ElevationStep.smoothElevation(src)
+            val provider = providerWith(constantFetcher(4, 777))
+            val fixed =
+                listOf(
+                    ElevationStep.fixElevation(once, provider),
+                    ElevationStep.fixElevationWithOrigins(once, provider).first,
+                )
+            for (path in fixed) {
+                val again = ElevationStep.smoothElevation(path)
+                for (i in 0 until again.size) assertEquals(777.0, again.sourceElevation(i), 1e-9, "point $i")
+            }
+        }
 }

@@ -15,7 +15,8 @@ import io.github.glandais.elevation.TerrainSample
  *   Synchronous.
  *
  * Both return a fresh [Path] preserving every other slot and call [Path.computeDerivedData] at
- * the end.
+ * the end — except that [fixElevation] clears [PointField.SOURCE_ELEVATION]: the profile a previous
+ * [smoothElevation] kept there is not the source of the elevations just written.
  */
 object ElevationStep {
     /** Default smoothing window (meters). */
@@ -38,6 +39,7 @@ object ElevationStep {
         val out = copyAllSlots(source)
         for (i in 0 until out.size) {
             out.setElevation(i, corrected[i].elevation)
+            out.setSourceElevation(i, Double.NaN)
         }
         out.computeDerivedData()
         return out
@@ -63,6 +65,7 @@ object ElevationStep {
         val out = copyAllSlots(source)
         for (i in 0 until out.size) {
             out.setElevation(i, samples[i].elevation)
+            out.setSourceElevation(i, Double.NaN)
         }
         out.computeDerivedData()
         return out to samples
