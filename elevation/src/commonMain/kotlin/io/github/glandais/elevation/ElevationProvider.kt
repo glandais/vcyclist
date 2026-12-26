@@ -17,6 +17,10 @@ package io.github.glandais.elevation
  * failing: such a tile is answered as no data for a minute, then asked again, and recorded in the
  * caller's [TileFailureLog] when there is one. Without a fallback the error propagates, as it
  * always did. A cancellation always propagates, and as one.
+ *
+ * Every tile must be [ElevationProviderConfig.tileSize] pixels wide and high: another size is an
+ * error (or a tile that cannot be read, when there is a fallback), since its pixels would be looked
+ * up at the wrong place.
  */
 class ElevationProvider private constructor(
     val config: ElevationProviderConfig,
@@ -74,6 +78,7 @@ class ElevationProvider private constructor(
 
     private val tileManager =
         TileManager(config.tileUrlTemplate, config.cacheSize, fetcher).apply {
+            tileSize = config.tileSize
             // With a fallback, a tile that cannot be read is no data, which the fallback reads.
             if (fallback != null) unreadable = UnreadableTiles(config.tileUrlTemplate, config.tileSize)
         }

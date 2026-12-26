@@ -120,4 +120,19 @@ class TileFailureTest {
             assertNull(withTimeoutOrNull(100) { stuck.setElevations(listOf(LatLon(45.0, 6.0), LatLon(-10.0, 120.0))) })
             assertNull(withTimeoutOrNull(100) { stuck.withFallback(fallback).setElevations(listOf(LatLon(45.0, 6.0))) })
         }
+
+    /** Audit AB54: read as if it were `tileSize` wide, such a tile gives the altitude of another place. */
+    @Test
+    fun a_tile_of_another_size_than_configured_is_an_error() =
+        runTest {
+            for (tileSize in listOf(2, 8)) {
+                val alone = ElevationProvider(small.copy(tileSize = tileSize)) { flat(7.0) }
+                val e = assertFailsWith<IllegalStateException> { alone.getElevation(45.0, 6.0) }
+                assertTrue("4 × 4" in e.message!! && "tileSize = $tileSize" in e.message!!, e.message)
+                // With a fallback it is one more tile that cannot be read.
+                val log = TileFailureLog()
+                withContext(log) { assertEquals(100.0, alone.withFallback(fallback).getElevation(45.0, 6.0), 0.01) }
+                assertTrue(log.failedTiles.isNotEmpty())
+            }
+        }
 }

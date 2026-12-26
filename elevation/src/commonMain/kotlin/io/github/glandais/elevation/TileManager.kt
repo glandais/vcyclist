@@ -27,11 +27,27 @@ class TileManager(
      */
     internal var unreadable: UnreadableTiles? = null
 
+    /**
+     * The edge, in pixels, every tile must have, or `null` to take what comes. Set by the provider,
+     * which addresses pixels with it: a tile of another size would be read at the wrong place.
+     */
+    internal var tileSize: Int? = null
+
     private val cache: LruCache<TileCoordinates, Tile> =
         LruCache(
             maxSize = cacheSize,
-            loader = { tc -> Tile(fetcher(buildUrl(tc))) },
+            loader = { tc -> Tile(load(tc)) },
         )
+
+    private suspend fun load(tc: TileCoordinates): RawTile {
+        val url = buildUrl(tc)
+        val size = tileSize ?: return fetcher(url)
+        val raw = fetcher(url)
+        check(raw.width == size && raw.height == size) {
+            "Tile at $url is ${raw.width} × ${raw.height} px, but the provider is configured with tileSize = $size"
+        }
+        return raw
+    }
 
     suspend fun getTile(tileCoords: TileCoordinates): Tile {
         val unreadable = unreadable ?: return cache.get(tileCoords)

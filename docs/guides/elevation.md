@@ -510,7 +510,8 @@ tile it cannot fetch — an HTTP error after the pacer's retries (429 and 503 ar
 attempts, after `Retry-After`), a network failure, a body that does not decode — exactly as it
 reads a no-data tile. The dead tile is remembered for a minute, so its other points do not ask the
 server again (`UnreadableTiles`), then asked again. Without a fallback — Mapterhorn alone, a WASI
-host — the error propagates as before, and a cancellation always does. Each run collects the tiles
+host — the error propagates as before, and a cancellation always does. A tile of another size than
+`tileSize` counts as unreadable too: its pixels would be looked up at the wrong place. Each run collects the tiles
 it met in a `TileFailureLog` installed in its coroutine context, not on the provider, which a server
 shares between concurrent rides. `ElevationCorrection.run` turns them into one warning — `terrain:
 N tile(s) of the elevation source could not be read; …` — and rides **no bridge deck** on that run:
