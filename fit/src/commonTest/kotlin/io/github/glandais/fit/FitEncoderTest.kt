@@ -7,6 +7,7 @@ import com.garmin.fit.types.Sport
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -276,6 +277,18 @@ class FitEncoderTest {
             val decoded = decode(FitEncoder.encode(course().copy(name = name)))
             assertEquals(expected, decoded.courseMesgs.single().name)
             assertEquals(3, decoded.recordMesgs.size)
+        }
+    }
+
+    /** `date_time` is a uint32: 1970 used to read back as 2106, 2200 as 2063, 1995 as no date. */
+    @Test
+    fun `an instant FIT cannot date is refused`() {
+        for (text in listOf("1970-01-01T00:00:00Z", "1995-01-01T00:00:00Z", "2200-01-01T00:00:00Z")) {
+            val at = Instant.parse(text)
+            assertFailsWith<IllegalArgumentException>(text) { FitEncoder.encode(course().copy(startTime = at)) }
+            // The last record alone is enough.
+            val late = courseWith { if (it.distanceM > 100.0) it.copy(timestamp = at) else it }
+            assertFailsWith<IllegalArgumentException>(text) { FitEncoder.encode(late) }
         }
     }
 }

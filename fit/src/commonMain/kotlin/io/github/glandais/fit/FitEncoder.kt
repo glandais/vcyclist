@@ -69,9 +69,15 @@ import kotlin.time.Instant
  * [FitUnits.degreesToSemicircles] does that conversion.
  */
 object FitEncoder {
-    /** Encode [course] and return the complete FIT file, header and CRC included. */
-    fun encode(course: FitCourse): ByteArray =
-        encodeFit {
+    /**
+     * Encode [course] and return the complete FIT file, header and CRC included.
+     *
+     * @throws IllegalArgumentException if FIT cannot date an instant of [course], see
+     *   [FitUnits.isDateTime]. The uint32 used to wrap: a start in 1970 read back as 2106.
+     */
+    fun encode(course: FitCourse): ByteArray {
+        requireDatable(course)
+        return encodeFit {
             write(fileIdMesg(course))
             write(courseMesg(course))
             // All laps first, then the record runs — the order a Course file expects.
@@ -96,6 +102,23 @@ object FitEncoder {
                 write(timerEvent(segment.records.last().timestamp, if (isLast) EventType.STOP_ALL else EventType.STOP))
             }
         }
+    }
+
+    private fun requireDatable(course: FitCourse) {
+        fun check(
+            what: String,
+            instant: Instant,
+        ) = require(FitUnits.isDateTime(instant)) {
+            "FIT cannot date the $what, $instant: it holds ${FitUnits.DATE_TIME_RANGE}"
+        }
+        check("start of the course", course.startTime)
+        for (segment in course.segments) {
+            check("start of a lap", segment.lap.startTime)
+            check("end of a lap", segment.lap.startTime + segment.lap.totalElapsedTimeS.secondsAsDuration())
+            for (record in segment.records) check("record", record.timestamp)
+        }
+        for (point in course.coursePoints) check("course point", point.timestamp)
+    }
 
     private fun fileIdMesg(course: FitCourse): FileIdMesg =
         FileIdMesg().apply {

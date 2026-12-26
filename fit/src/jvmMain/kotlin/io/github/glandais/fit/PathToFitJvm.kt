@@ -54,9 +54,10 @@ fun toFitBytes(
  *
  * `kotlin.time.Instant` is a perfectly ordinary class from Java, but constructing one means
  * writing `kotlin.time.Instant.Companion.fromEpochMilliseconds(t)` at the call site — the only
- * place a Java consumer of this library has to name a `kotlin.*` type at all. Since the value it
- * carries here always comes from `path.time(0)`, which is already a `Double` of epoch
- * milliseconds, the round trip through `Instant` buys the caller nothing.
+ * place a Java consumer of this library has to name a `kotlin.*` type at all.
+ *
+ * `path.time(0)` is a start instant only on a path parsed from a GPX with times. On a simulated
+ * path, or one without a clock, it is `0`: 1970, which FIT cannot write and the encoder refuses.
  */
 @JvmOverloads
 fun toFitCourse(

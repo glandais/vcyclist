@@ -37,6 +37,7 @@ import io.github.glandais.engine.trajectory.CorridorMode
 import io.github.glandais.engine.trajectory.CurvatureOptions
 import io.github.glandais.engine.trajectory.RacingLine
 import io.github.glandais.engine.trajectory.RacingLineOptions
+import io.github.glandais.fit.FitUnits
 import io.github.glandais.fit.toFitBytes
 import kotlinx.coroutines.runBlocking
 import picocli.CommandLine
@@ -385,6 +386,10 @@ class EnhanceCommand : Callable<Int> {
                     return ExitCodes.USAGE
                 }
             }
+        if (fitOut != null && start != null && !FitUnits.isDateTime(start)) {
+            spec.commandLine().err.println("--start-time $start cannot be written in a FIT file, which holds ${FitUnits.DATE_TIME_RANGE}")
+            return ExitCodes.USAGE
+        }
 
         // Everything the engine can refuse in the options is built here, before any file is read: a
         // bad value is a usage error (64), not a failure of the first file that meets it (70).

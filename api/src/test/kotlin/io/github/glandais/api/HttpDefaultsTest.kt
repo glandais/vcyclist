@@ -173,8 +173,8 @@ class HttpDefaultsTest {
             assertEquals(HttpDefaults.TRACK_NAME, gpx.trackName)
             assertEquals(GpxWriteOptionsDto(trackName = HttpDefaults.TRACK_NAME).toGpxWrite(), gpx)
             // The FIT defaults with the one value that has none, the start time.
-            val fit = assertNotNull(published.fit).copy(startTimeEpochMs = 0L).toFit()
-            assertEquals(FitOptionsDto(startTimeEpochMs = 0L).toFit(), fit)
+            val fit = assertNotNull(published.fit).copy(startTimeEpochMs = 1_730_643_922_000L).toFit()
+            assertEquals(FitOptionsDto(startTimeEpochMs = 1_730_643_922_000L).toFit(), fit)
             assertEquals(HttpDefaults.TRACK_NAME, fit.name)
             assertEquals(HttpDefaults.FIT_INTER_PATH_GAP_MS, fit.interPathGap.inWholeMilliseconds)
             assertEquals(HttpDefaults.climb, assertNotNull(published.climb).toClimbOptions())

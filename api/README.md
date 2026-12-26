@@ -176,7 +176,7 @@ The slugs below are the documentation of those URNs.
 | <a id="missing-start-time"></a>`missing-start-time` | 422 | FIT without `startTimeEpochMs` |
 | <a id="track-index-out-of-range"></a>`track-index-out-of-range` | 422 | `trackIndex` past the selection |
 | <a id="track-names-mismatch"></a>`track-names-mismatch` | 422 | `trackNames` not the size of the track list |
-| <a id="not-encodable"></a>`not-encodable` | 422 | FIT refuses a path whose time goes backwards |
+| <a id="not-encodable"></a>`not-encodable` | 422 | FIT refuses a path whose time goes backwards, or that ends after 2126 |
 | <a id="dem-unavailable"></a>`dem-unavailable` | 502 | the DEM tile server failed |
 | <a id="dem-rate-limited"></a>`dem-rate-limited` | 503 | the DEM tile server asked to retry later; `Retry-After` is set |
 | <a id="busy"></a>`busy` | 503 | reserved — not raised today, requests queue instead (see below) |

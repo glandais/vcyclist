@@ -229,6 +229,15 @@ class ExportCommandTest {
     }
 
     @Test
+    fun `a start time FIT cannot date is a usage error`() {
+        val fit = File(work, "old.fit")
+        val result = run("export", gpxFixture().path, "--fit", fit.path, "--start-time", "1970-01-01T00:00:00Z")
+        assertEquals(ExitCodes.USAGE, result.code)
+        assertContains(result.err, "1998")
+        assertTrue(!fit.exists())
+    }
+
+    @Test
     fun `an ISO-8859-1 file keeps its accents`() {
         val input = File(work, "latin1.gpx")
         input.writeBytes(

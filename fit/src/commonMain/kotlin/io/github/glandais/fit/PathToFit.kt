@@ -69,7 +69,8 @@ import kotlin.time.Instant
  *
  * @param name value for `CourseMesg.name`, cut to 254 UTF-8 bytes when it is encoded.
  * @param startTime absolute instant of the first point. **Mandatory**: FIT has no relative
- *   clock, so somebody has to make this decision — the same one task g05 surfaced for GPX.
+ *   clock, so somebody has to make this decision — the same one task g05 surfaced for GPX. It must
+ *   be a date FIT can write ([FitUnits.isDateTime]), which the encoder checks.
  * @throws IllegalArgumentException if the path has no point. A FIT file with zero records is
  *   accepted by the SDK but rejected by the platforms that matter, so failing here is kinder
  *   than emitting one.

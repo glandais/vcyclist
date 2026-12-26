@@ -8,6 +8,7 @@ import io.github.glandais.engine.gpx.GpxWriter
 import io.github.glandais.engine.gpx.tracksAsPaths
 import io.github.glandais.engine.io.CsvWriter
 import io.github.glandais.engine.io.JsonWriter
+import io.github.glandais.fit.FitUnits
 import io.github.glandais.fit.toFitBytes
 import io.github.glandais.map.HttpTileFetcher
 import io.github.glandais.map.SrtmMapProducer
@@ -158,6 +159,10 @@ class ExportCommand : Callable<Int> {
                     return ExitCodes.USAGE
                 }
             }
+        if (fitOut != null && start != null && !FitUnits.isDateTime(start)) {
+            spec.commandLine().err.println("--start-time $start cannot be written in a FIT file, which holds ${FitUnits.DATE_TIME_RANGE}")
+            return ExitCodes.USAGE
+        }
         if (listOfNotNull(mapOut, elevationMapOut, gpxOut, csvOut, jsonOut, fitOut).isEmpty()) {
             spec.commandLine().err.println(
                 "Nothing to export. Pass at least one of --map, --elevation-map, --gpx, --csv, --json, --fit.",

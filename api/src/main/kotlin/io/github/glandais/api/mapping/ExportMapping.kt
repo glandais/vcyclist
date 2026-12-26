@@ -15,6 +15,7 @@ import io.github.glandais.engine.io.CsvWriter
 import io.github.glandais.engine.io.JsonOptions
 import io.github.glandais.engine.path.Path
 import io.github.glandais.engine.path.PointField
+import io.github.glandais.fit.FitUnits
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -212,11 +213,15 @@ fun FitOptionsDto?.toFit(at: String = "/output/fit"): FitSettings {
                 "format=fit needs $at/startTimeEpochMs: FIT has no relative clock",
                 errors = listOf(FieldError("$at/startTimeEpochMs", "required for format=fit")),
             )
+    val startTime = Instant.fromEpochMilliseconds(start)
+    if (!FitUnits.isDateTime(startTime)) {
+        throw invalidOption("$at/startTimeEpochMs", "FIT cannot date $startTime: it holds ${FitUnits.DATE_TIME_RANGE}")
+    }
     val gap = interPathGapMs ?: HttpDefaults.FIT_INTER_PATH_GAP_MS
     if (gap < 0) throw invalidOption("$at/interPathGapMs", "must be >= 0, was $gap")
     return FitSettings(
         name = name ?: HttpDefaults.TRACK_NAME,
-        startTime = Instant.fromEpochMilliseconds(start),
+        startTime = startTime,
         interPathGap = gap.milliseconds,
     )
 }

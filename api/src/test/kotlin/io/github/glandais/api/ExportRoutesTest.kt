@@ -275,12 +275,37 @@ class ExportRoutesTest {
                 plain().postGpx(
                     "$url?format=fit",
                     GpxFixtures.SAMPLE_GPX,
-                    """{"output":{"fit":{"startTimeEpochMs":0,"interPathGapMs":-1}}}""",
+                    """{"output":{"fit":{"startTimeEpochMs":1730643922000,"interPathGapMs":-1}}}""",
                 )
             assertProblem(gap, HttpStatusCode.BadRequest, "invalid-option")
 
-            val backwards = plain().postGpx("$url?format=fit", BACKWARDS_TIME_GPX, """{"output":{"fit":{"startTimeEpochMs":0}}}""")
+            val backwards =
+                plain().postGpx(
+                    "$url?format=fit",
+                    BACKWARDS_TIME_GPX,
+                    """{"output":{"fit":{"startTimeEpochMs":1730643922000}}}""",
+                )
             assertProblem(backwards, HttpStatusCode.UnprocessableEntity, "not-encodable")
+        }
+
+    @Test
+    fun `FIT refuses a start time it cannot date, before computing anything`() =
+        apiTest {
+            for (start in listOf(0L, 7_258_118_400_000L)) {
+                val response =
+                    plain().postGpx("$url?format=fit", GpxFixtures.SAMPLE_GPX, """{"output":{"fit":{"startTimeEpochMs":$start}}}""")
+                val problem = assertProblem(response, HttpStatusCode.BadRequest, "invalid-option")
+                assertEquals(listOf("/output/fit/startTimeEpochMs"), problem.errors?.map { it.pointer })
+            }
+        }
+
+    @Test
+    fun `a long FIT name is cut, not a 500`() =
+        apiTest {
+            val name = "é".repeat(200)
+            val request = """{"output":{"fit":{"startTimeEpochMs":1730643922000,"name":"$name"}}}"""
+            val response = plain().postGpx("$url?format=fit", GpxFixtures.SAMPLE_GPX, request)
+            assertEquals(HttpStatusCode.OK, response.status, response.bodyAsText())
         }
 
     @Test

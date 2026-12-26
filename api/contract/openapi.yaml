@@ -2216,7 +2216,8 @@ components:
           - integer
           - "null"
           description: 'Instant of the first point, epoch milliseconds. **Required**
-            for `format=fit`: FIT has no relative clock (else 422 `missing-start-time`).'
+            for `format=fit`: FIT has no relative clock (else 422 `missing-start-time`).
+            From mid-1998 to early 2126, the dates FIT can write.'
         interPathGapMs:
           type:
           - integer

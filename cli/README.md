@@ -38,7 +38,7 @@ vcyclist enhance route.gpx --gpx out.gpx --csv out.csv --start-time 2026-08-01T0
 | `--cyclist-*`, `--bike-*`, `--wind-*` | rider, bike and wind parameters |
 | `-q, --quiet` | print nothing on success |
 
-`--fit` requires `--start-time` because the FIT format has no relative clock — the engine's
+`--fit` requires `--start-time`, between mid-1998 and early 2126, because the FIT format has no relative clock — the engine's
 timeline starts at zero, so the absolute start has to be supplied. The same applies to
 `--start-time` for GPX, where it is optional.
 

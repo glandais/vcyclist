@@ -35,6 +35,20 @@ object FitUnits {
      */
     const val MIN_DATE_TIME_MS: Long = FIT_EPOCH_OFFSET_MS + 0x10000000L * 1000L
 
+    /**
+     * The highest FIT `date_time`, as Unix epoch milliseconds: `0xFFFFFFFE` seconds after the FIT
+     * epoch, 2126-02-06T06:28:14Z. The value after it is FIT's *invalid* sentinel, and beyond that
+     * the uint32 wraps.
+     */
+    const val MAX_DATE_TIME_MS: Long = FIT_EPOCH_OFFSET_MS + 0xFFFFFFFEL * 1000L
+
+    /** Whether FIT can write [instant] as a date: from [MIN_DATE_TIME_MS] to the second of [MAX_DATE_TIME_MS]. */
+    fun isDateTime(instant: Instant): Boolean = instant.toEpochMilliseconds() in MIN_DATE_TIME_MS until MAX_DATE_TIME_MS + 1000L
+
+    /** The range [isDateTime] accepts, for the message of whoever refuses an instant. */
+    val DATE_TIME_RANGE: String =
+        "${Instant.fromEpochMilliseconds(MIN_DATE_TIME_MS)} to ${Instant.fromEpochMilliseconds(MAX_DATE_TIME_MS)}"
+
     /** Semicircles per degree: `2^31 / 180`. */
     const val SEMICIRCLES_PER_DEGREE: Double = 2147483648.0 / 180.0
 

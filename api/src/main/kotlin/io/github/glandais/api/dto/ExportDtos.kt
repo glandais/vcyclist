@@ -82,7 +82,7 @@ data class FitOptionsDto(
     val name: String? = null,
     @JsonSchema.Description(
         "Instant of the first point, epoch milliseconds. **Required** for `format=fit`: FIT has no relative " +
-            "clock (else 422 `missing-start-time`).",
+            "clock (else 422 `missing-start-time`). From mid-1998 to early 2126, the dates FIT can write.",
     )
     val startTimeEpochMs: Long? = null,
     @JsonSchema.Description("Clock shift between two consecutive paths, milliseconds, >= 0. $SEE_DEFAULTS")
