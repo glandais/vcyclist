@@ -138,8 +138,10 @@ fun GpxTrack.toPath(): Path = pointsToPath(points, roadWidthM)
 /**
  * Materialise a [Path] from a single [GpxSegment]:
  * - latitude/longitude converted to radians (engine internal unit),
- * - elevation defaults to 0.0 if absent,
- * - time defaults to 0L if absent,
+ * - an absent elevation is interpolated by distance between the points that have one, and held
+ *   before the first and after the last of them; `0.0` everywhere when no point has any,
+ * - an absent time is interpolated the same way, and continued at the mean pace of the timed part at
+ *   the ends; `0` everywhere when fewer than two points have one (a one-point path keeps its own),
  * - heart rate / cadence / temperature / power copied through when present, **`NaN` when
  *   absent** — the backing array is zero-initialised, so an unwritten slot would be
  *   indistinguishable from a genuine `0` reading.
@@ -163,11 +165,13 @@ private fun pointsToPath(
     trackRoadWidthM: Double? = null,
 ): Path {
     val path = Path(points.size)
+    val elevations = GpxGapFill.elevations(points)
+    val times = GpxGapFill.times(points)
     for ((i, p) in points.withIndex()) {
         path.setLatitude(i, p.latitudeDeg * MathConstants.DEG_TO_RAD)
         path.setLongitude(i, p.longitudeDeg * MathConstants.DEG_TO_RAD)
-        path.setElevation(i, p.elevationM ?: 0.0)
-        path.setTime(i, (p.timeEpochMs ?: 0L).toDouble())
+        path.setElevation(i, elevations[i])
+        path.setTime(i, times[i])
         // An absent sensor is written as NaN, not left at the array's 0.0 : `0` is a legitimate
         // reading (0 °C, freewheeling at 0 rpm, 0 W) and must survive to the writers and to
         // `RhoProviderEstimate`.
