@@ -227,4 +227,21 @@ class FitEncoderTest {
         assertEquals("Sommet", points[0].name)
         assertNull(points[1].name)
     }
+
+    @Test
+    fun `a course name is cut to 254 UTF-8 bytes on a character boundary`() {
+        val bike = "🚴"
+        for ((name, expected) in listOf(
+            "x".repeat(300) to "x".repeat(254),
+            "x".repeat(254) to "x".repeat(254),
+            "é".repeat(150) to "é".repeat(127),
+            "x" + "é".repeat(150) to "x" + "é".repeat(126),
+            bike.repeat(80) to bike.repeat(63),
+            "a" + Char(0) + "b" to "ab",
+        )) {
+            val decoded = decode(FitEncoder.encode(course().copy(name = name)))
+            assertEquals(expected, decoded.courseMesgs.single().name)
+            assertEquals(3, decoded.recordMesgs.size)
+        }
+    }
 }

@@ -67,7 +67,7 @@ import kotlin.time.Instant
  * points). Without course points the output is byte-identical to the overloads that do not take
  * them.
  *
- * @param name value for `CourseMesg.name`.
+ * @param name value for `CourseMesg.name`, cut to 254 UTF-8 bytes when it is encoded.
  * @param startTime absolute instant of the first point. **Mandatory**: FIT has no relative
  *   clock, so somebody has to make this decision — the same one task g05 surfaced for GPX.
  * @throws IllegalArgumentException if the path has no point. A FIT file with zero records is

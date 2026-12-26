@@ -111,7 +111,7 @@ object FitEncoder {
 
     private fun courseMesg(course: FitCourse): CourseMesg =
         CourseMesg().apply {
-            name = course.name
+            name = course.name.toWireName()
             sport = course.sport.toSdkSport()
         }
 
@@ -178,6 +178,20 @@ object FitEncoder {
             timestamp = at
         }
 
+    /**
+     * The name as a FIT string field can carry it. The field holds 255 bytes, its closing NUL
+     * included, and the SDK throws past that; a NUL inside the name would end it early. Cut on a
+     * UTF-8 character boundary: a longer name is a display matter, not a reason to refuse the course.
+     */
+    private fun String.toWireName(): String {
+        val clean = replace(Char(0).toString(), "")
+        val bytes = clean.encodeToByteArray()
+        if (bytes.size <= MAX_NAME_BYTES) return clean
+        var end = MAX_NAME_BYTES
+        while (bytes[end].toInt() and 0xC0 == 0x80) end--
+        return bytes.decodeToString(0, end)
+    }
+
     private fun FitSport.toSdkSport(): Sport =
         when (this) {
             FitSport.CYCLING -> Sport.CYCLING
@@ -194,6 +208,8 @@ object FitEncoder {
      * truncation otherwise, so the lap always ends at or after its last record.
      */
     private fun Double.secondsAsDuration(): Duration = (this * 1000.0).roundToLong().milliseconds
+
+    private const val MAX_NAME_BYTES = 254
 
     /** Arbitrary but stable placeholder identifiers. */
     private const val PRODUCT_ID: UShort = 12345u
