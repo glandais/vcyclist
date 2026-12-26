@@ -122,7 +122,7 @@ object GpxWriter {
         val hasRoadWidth =
             writeExtensions &&
                 document.tracks.any { t ->
-                    (t.kind == GpxPathKind.TRACK && t.roadWidthM != null) || t.points.any { it.roadWidthM != null }
+                    (t.kind == GpxPathKind.TRACK && t.roadWidthM.finite() != null) || t.points.any { it.roadWidthM.finite() != null }
                 }
         if (hasRoadWidth) w.setPrefix(PREFIX_VCYCLIST, NS_VCYCLIST)
 
@@ -164,7 +164,7 @@ object GpxWriter {
         w.attribute(null, "lat", null, GpxDecimal.format(waypoint.latitudeDeg))
         w.attribute(null, "lon", null, GpxDecimal.format(waypoint.longitudeDeg))
 
-        waypoint.elevationM?.let { writeSimpleText(w, "ele", GpxDecimal.format(it)) }
+        waypoint.elevationM.finite()?.let { writeSimpleText(w, "ele", GpxDecimal.format(it)) }
         waypoint.timeEpochMs?.let { ms ->
             writeSimpleText(w, "time", Instant.fromEpochMilliseconds(ms).toString())
         }
@@ -196,9 +196,10 @@ object GpxWriter {
         // The track-level default width the parser read from `<trk><extensions>`: without it a
         // re-saved file loses the width of every point that did not carry its own. The GPX 1.1
         // sequence puts `extensions` after `type` and before the first `trkseg`.
-        if (writeExtensions && track.roadWidthM != null) {
+        val trackRoadWidthM = track.roadWidthM.finite()
+        if (writeExtensions && trackRoadWidthM != null) {
             w.startTag(NS_GPX, "extensions", "")
-            writeRoadWidth(w, track.roadWidthM)
+            writeRoadWidth(w, trackRoadWidthM)
             w.endTag(NS_GPX, "extensions", "")
         }
         // One <trkseg> per segment, preserving the discontinuities the parser saw. A track built
@@ -243,21 +244,22 @@ object GpxWriter {
 
         // `ele` before `time`: GPX 1.1 `wptType`, shared by wpt/rtept/trkpt, is an ordered
         // sequence that starts `ele, time`, and strict parsers reject the other order.
-        p.elevationM?.let { ele ->
+        p.elevationM.finite()?.let { ele ->
             writeSimpleText(w, "ele", GpxDecimal.format(ele))
         }
         p.timeEpochMs?.let { ms ->
             writeSimpleText(w, "time", Instant.fromEpochMilliseconds(ms).toString())
         }
 
-        val hasGarminExt = p.heartRate != null || p.cadence != null || p.temperatureC != null
-        val hasPower = p.powerW != null
-        val hasRoadWidth = p.roadWidthM != null
-        if (writeExtensions && (hasGarminExt || hasPower || hasRoadWidth)) {
+        val temperatureC = p.temperatureC.finite()
+        val powerW = p.powerW.finite()
+        val roadWidthM = p.roadWidthM.finite()
+        val hasGarminExt = p.heartRate != null || p.cadence != null || temperatureC != null
+        if (writeExtensions && (hasGarminExt || powerW != null || roadWidthM != null)) {
             w.startTag(NS_GPX, "extensions", "")
             // <power> at extensions root, non-namespaced — matches sample.gpx convention.
-            p.powerW?.let { writeSimpleText(w, "power", GpxDecimal.format(it)) }
-            p.roadWidthM?.let { writeRoadWidth(w, it) }
+            powerW?.let { writeSimpleText(w, "power", GpxDecimal.format(it)) }
+            roadWidthM?.let { writeRoadWidth(w, it) }
             if (hasGarminExt) {
                 w.startTag(NS_GARMIN_TPX, "TrackPointExtension", PREFIX_GARMIN_TPX)
                 p.heartRate?.let {
@@ -266,7 +268,7 @@ object GpxWriter {
                 p.cadence?.let {
                     writeNamespaced(w, NS_GARMIN_TPX, "cad", PREFIX_GARMIN_TPX, it.toString())
                 }
-                p.temperatureC?.let {
+                temperatureC?.let {
                     writeNamespaced(w, NS_GARMIN_TPX, "atemp", PREFIX_GARMIN_TPX, GpxDecimal.format(it))
                 }
                 w.endTag(NS_GARMIN_TPX, "TrackPointExtension", PREFIX_GARMIN_TPX)
@@ -276,6 +278,9 @@ object GpxWriter {
 
         w.endTag(NS_GPX, localName, "")
     }
+
+    /** `NaN` and the infinities have no `xsd:decimal` form: an optional value that is one is left out. */
+    private fun Double?.finite(): Double? = this?.takeIf { it.isFinite() }
 
     /**
      * `<vc:roadWidth>`. Namespaced, unlike `<power>`: no standard schema defines a road width, so

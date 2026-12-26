@@ -78,4 +78,51 @@ class GpxRealWorldFilesTest {
         val xml = gpx("<metadata><name><![CDATA[<!DOCTYPE gpx [x]>]]></name></metadata>")
         assertEquals("<!DOCTYPE gpx [x]>", GpxParser.parse(xml).name)
     }
+
+    // --- coordinates and sensors --------------------------------------------------------
+
+    @Test
+    fun impossibleCoordinatesAreRefused() {
+        for ((lat, lon) in listOf("NaN" to "6", "45" to "NaN", "Infinity" to "6", "90.1" to "6", "-91" to "6", "45" to "999")) {
+            assertFailsWith<IllegalArgumentException>("$lat $lon") { GpxParser.parse(point(lat = lat, lon = lon)) }
+            assertFailsWith<IllegalArgumentException>("wpt $lat $lon") {
+                GpxParser.parse(gpx("<wpt lat=\"$lat\" lon=\"$lon\"/>"))
+            }
+        }
+        for ((lat, lon) in listOf("90" to "180", "-90" to "-180")) {
+            assertEquals(lon.toDouble(), parsePoint(point(lat = lat, lon = lon)).longitudeDeg)
+        }
+    }
+
+    /** Planners draw a route across the antimeridian with longitudes that run past 180. */
+    @Test
+    fun longitudePastTheAntimeridianIsFolded() {
+        assertEquals(-179.0, parsePoint(point(lon = "181")).longitudeDeg, 1e-12)
+        assertEquals(179.0, parsePoint(point(lon = "-181")).longitudeDeg, 1e-12)
+    }
+
+    @Test
+    fun nonFiniteValuesAreAbsent() {
+        val p =
+            parsePoint(
+                point(
+                    "<ele>NaN</ele><extensions><power>Infinity</power><hr>NaN</hr><cad>NaN</cad>" +
+                        "<atemp>NaN</atemp><roadwidth>NaN</roadwidth></extensions>",
+                ),
+            )
+        assertNull(p.elevationM)
+        assertNull(p.powerW)
+        assertNull(p.heartRate)
+        assertNull(p.cadence)
+        assertNull(p.temperatureC)
+        assertNull(p.roadWidthM)
+    }
+
+    @Test
+    fun writerOmitsNonFiniteValues() {
+        val p = GpxTrackPoint(45.0, 6.0, elevationM = Double.NaN, temperatureC = Double.NaN, powerW = Double.POSITIVE_INFINITY)
+        val wpt = GpxWaypoint(45.0, 6.0, elevationM = Double.NaN)
+        val xml = GpxWriter.write(GpxDocument(tracks = listOf(GpxTrack(points = listOf(p))), waypoints = listOf(wpt)))
+        for (bad in listOf("NaN", "Infinity", "<ele", "<extensions")) assertTrue(bad !in xml, "$bad in $xml")
+    }
 }

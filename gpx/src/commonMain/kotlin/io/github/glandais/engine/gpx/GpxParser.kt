@@ -17,7 +17,7 @@ import kotlin.time.Instant
 object GpxParser {
     /**
      * Parse a full GPX XML string. Throws [IllegalArgumentException] on malformed XML
-     * or on missing/invalid `lat`/`lon` attributes inside a `<trkpt>` element.
+     * or on missing, invalid or out-of-range `lat`/`lon` attributes of a point element.
      *
      * When [repairOnFailure] is true (the default) and the first attempt fails, [GpxXmlRepair]
      * is applied once and parsing is retried on the repaired text — this is what lets the
@@ -231,26 +231,44 @@ object GpxParser {
         return GpxSegment(points)
     }
 
+    /**
+     * The required `lat` / `lon` of the point element just opened, in degrees. [what] names it in
+     * the messages.
+     *
+     * A value no place on Earth has fails the file, like a missing one: `NaN` or 999 used to go
+     * through and give a 14 000 km ride. A longitude up to a full turn is folded back into
+     * [-180, 180] instead, since planners draw a route across the antimeridian that way.
+     */
+    private fun readCoordinates(
+        reader: XmlReader,
+        what: String,
+    ): Pair<Double, Double> {
+        val latStr = reader.getAttributeValue(null, "lat")
+        val lonStr = reader.getAttributeValue(null, "lon")
+        require(!latStr.isNullOrBlank() && !lonStr.isNullOrBlank()) {
+            "Invalid $what: missing latitude or longitude attribute"
+        }
+        val lat = requireNotNull(latStr.toDoubleOrNull()) { "Invalid $what: latitude '$latStr' is not a valid number" }
+        val lon = requireNotNull(lonStr.toDoubleOrNull()) { "Invalid $what: longitude '$lonStr' is not a valid number" }
+        // `in` is false for NaN.
+        require(lat in -90.0..90.0) { "Invalid $what: latitude '$latStr' is outside [-90, 90]" }
+        require(lon in -360.0..360.0) { "Invalid $what: longitude '$lonStr' is outside [-180, 180]" }
+        val folded =
+            when {
+                lon > 180.0 -> lon - 360.0
+                lon < -180.0 -> lon + 360.0
+                else -> lon
+            }
+        return lat to folded
+    }
+
+    /** `toDoubleOrNull` reads `NaN` and `Infinity`, which `xsd:decimal` does not have: absent, here. */
+    private fun String.toFiniteDoubleOrNull(): Double? = toDoubleOrNull()?.takeIf { it.isFinite() }
+
     /** Shared by `<trkpt>`, `<rtept>` and (via its own wrapper) `<wpt>` — all `wptType` in GPX 1.1. */
     private fun parseTrackPoint(reader: XmlReader): GpxTrackPoint {
         // lat/lon are required attributes — read before consuming children.
-        val latStr = reader.getAttributeValue(null, "lat")
-        val lonStr = reader.getAttributeValue(null, "lon")
-        if (latStr.isNullOrBlank() || lonStr.isNullOrBlank()) {
-            throw IllegalArgumentException(
-                "Invalid track point: missing latitude or longitude attribute",
-            )
-        }
-        val lat =
-            latStr.toDoubleOrNull()
-                ?: throw IllegalArgumentException(
-                    "Invalid track point: latitude '$latStr' is not a valid number",
-                )
-        val lon =
-            lonStr.toDoubleOrNull()
-                ?: throw IllegalArgumentException(
-                    "Invalid track point: longitude '$lonStr' is not a valid number",
-                )
+        val (lat, lon) = readCoordinates(reader, "track point")
 
         var elevation: Double? = null
         var timeMs: Long? = null
@@ -263,7 +281,7 @@ object GpxParser {
                     when (reader.localName) {
                         "ele" -> {
                             val txt = readElementText(reader).trim()
-                            if (txt.isNotEmpty()) elevation = txt.toDoubleOrNull() ?: elevation
+                            if (txt.isNotEmpty()) elevation = txt.toFiniteDoubleOrNull() ?: elevation
                         }
                         "time" -> {
                             val txt = readElementText(reader).trim()
@@ -309,23 +327,7 @@ object GpxParser {
      * `type`, `time`).
      */
     private fun parseWaypoint(reader: XmlReader): GpxWaypoint {
-        val latStr = reader.getAttributeValue(null, "lat")
-        val lonStr = reader.getAttributeValue(null, "lon")
-        if (latStr.isNullOrBlank() || lonStr.isNullOrBlank()) {
-            throw IllegalArgumentException(
-                "Invalid waypoint: missing latitude or longitude attribute",
-            )
-        }
-        val lat =
-            latStr.toDoubleOrNull()
-                ?: throw IllegalArgumentException(
-                    "Invalid waypoint: latitude '$latStr' is not a valid number",
-                )
-        val lon =
-            lonStr.toDoubleOrNull()
-                ?: throw IllegalArgumentException(
-                    "Invalid waypoint: longitude '$lonStr' is not a valid number",
-                )
+        val (lat, lon) = readCoordinates(reader, "waypoint")
 
         var elevation: Double? = null
         var timeMs: Long? = null
@@ -341,7 +343,7 @@ object GpxParser {
                     when (reader.localName) {
                         "ele" -> {
                             val txt = readElementText(reader).trim()
-                            if (txt.isNotEmpty()) elevation = txt.toDoubleOrNull() ?: elevation
+                            if (txt.isNotEmpty()) elevation = txt.toFiniteDoubleOrNull() ?: elevation
                         }
                         "time" -> {
                             val txt = readElementText(reader).trim()
@@ -465,10 +467,10 @@ object GpxParser {
         return sb.toString()
     }
 
-    /** Read text then parse as Double. Returns null on empty/unparseable. */
+    /** Read text then parse as Double. Returns null on empty, unparseable or non-finite. */
     private fun readNumeric(reader: XmlReader): Double? {
         val txt = readElementText(reader).trim()
-        return txt.toDoubleOrNull()
+        return txt.toFiniteDoubleOrNull()
     }
 
     /** Consume everything up to and including the matching END_ELEMENT. */
