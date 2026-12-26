@@ -22,6 +22,9 @@ val engineDist =
             ":engine:jsBrowserProductionLibraryDistribution",
             ":elevation:jsBrowserProductionLibraryDistribution",
             ":codegen:generateTsFacade",
+            // Finalizers of the two distributions, which alone would leave their order free.
+            ":engine:copyTsFacadeToJsPackage",
+            ":elevation:copyTsFacadeToJsPackage",
         )
     }
 
@@ -43,6 +46,11 @@ val npmBuild =
         inputs.file("tsconfig.node.json")
         inputs.file("index.html")
         inputs.dir("public")
+        // The bundle embeds both Kotlin/JS libraries (vite.config.ts aliases onto them) and its base
+        // URL depends on the target; leaving either out reports UP-TO-DATE over a stale dist/.
+        inputs.dir(rootProject.layout.projectDirectory.dir("engine/build/dist/js/productionLibrary"))
+        inputs.dir(rootProject.layout.projectDirectory.dir("elevation/build/dist/js/productionLibrary"))
+        inputs.property("deployTarget", providers.environmentVariable("DEPLOY_TARGET").orElse(""))
         outputs.dir("dist")
     }
 
