@@ -1,5 +1,4 @@
 import {
-    CategoryScale,
     Chart,
     Filler,
     Legend,
@@ -18,7 +17,6 @@ import { cumulativeDistances } from '~/utils/geo';
 // need zoom, so it registers only what it draws.
 Chart.register(
     LineController,
-    CategoryScale,
     LinearScale,
     PointElement,
     LineElement,
@@ -51,12 +49,12 @@ export function useElevationChart(
         }
 
         const distances = cumulativeDistances(data);
-        const labels = distances.map(formatDistance);
-        const elevations = data.map(p => p.elevation);
+        // Positions, not labels: simplification leaves points 25 m or 2 km apart, and a category
+        // axis would draw both at the same width, so the slopes on screen would be wrong.
+        const points = data.map((p, i) => ({ x: distances[i], y: p.elevation }));
 
         if (chart.value) {
-            chart.value.data.labels = labels;
-            chart.value.data.datasets[0].data = elevations;
+            chart.value.data.datasets[0].data = points;
             chart.value.update('none');
             return;
         }
@@ -64,11 +62,10 @@ export function useElevationChart(
         chart.value = new Chart(canvas, {
             type: 'line',
             data: {
-                labels,
                 datasets: [
                     {
                         label: 'Elevation (m)',
-                        data: elevations,
+                        data: points,
                         borderColor: '#2c5aa0',
                         backgroundColor: 'rgba(44, 90, 160, 0.15)',
                         borderWidth: 2,
@@ -86,6 +83,7 @@ export function useElevationChart(
                     legend: { display: false },
                     tooltip: {
                         callbacks: {
+                            title: items => formatDistance(items[0].parsed.x as number),
                             label: context =>
                                 `Elevation: ${(context.parsed.y as number).toFixed(1)} m`,
                         },
@@ -93,8 +91,12 @@ export function useElevationChart(
                 },
                 scales: {
                     x: {
+                        type: 'linear',
                         title: { display: true, text: 'Distance' },
-                        ticks: { maxTicksLimit: 10, autoSkip: true },
+                        ticks: {
+                            maxTicksLimit: 10,
+                            callback: value => formatDistance(Number(value)),
+                        },
                     },
                     y: {
                         title: { display: true, text: 'Elevation (m)' },
