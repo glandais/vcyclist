@@ -1,6 +1,8 @@
 package io.github.glandais.api
 
 import java.io.File
+import java.net.URI
+import java.net.URISyntaxException
 
 /**
  * Settings of the **server**, not defaults of the engine: they are written here as literals, and
@@ -24,7 +26,9 @@ import java.io.File
  *   bounds a render's heap at `4 · maxMapPixels²` bytes
  * @property maxMapDemTiles DEM tiles a terrain map may read, estimated from its frame before
  *   rendering: a frame wider than that at the requested DEM zoom is 400 `invalid-option`
- * @property mapTileUrlTemplate tile server for tiled maps; `null` disables them (503)
+ * @property mapTileUrlTemplate tile server for tiled maps; `null` disables them (503). An http(s) URL
+ *   with `{z}`, `{x}`, `{y}` and optionally `{s}`; any other placeholder is refused here, without
+ *   quoting the URL, which can carry a key
  * @property cacheDir scratch directory of the server
  */
 data class ApiConfig(
@@ -52,6 +56,7 @@ data class ApiConfig(
         require(computeConcurrency > 0) { "computeConcurrency must be positive, was $computeConcurrency" }
         require(maxMapPixels > 0) { "maxMapPixels must be positive, was $maxMapPixels" }
         require(maxMapDemTiles > 0) { "maxMapDemTiles must be positive, was $maxMapDemTiles" }
+        mapTileUrlTemplate?.let(::requireTileUrlTemplate)
     }
 
     companion object {
@@ -137,5 +142,31 @@ data class ApiConfig(
                 cacheDir = envOf("CACHE_DIR")?.let(::File) ?: defaults.cacheDir,
             )
         }
+    }
+}
+
+/** The placeholders every tile template must have. */
+private val TILE_COORDINATES = listOf("{z}", "{x}", "{y}")
+
+/**
+ * Refuses a [template] that `:map` could not expand into an http(s) URL. Checked at startup, so a
+ * typo is the operator's error and not a failure of every request; the message never quotes the
+ * template, which can carry an API key.
+ */
+private fun requireTileUrlTemplate(template: String) {
+    val missing = TILE_COORDINATES.filter { it !in template }
+    require(missing.isEmpty()) { "mapTileUrlTemplate has no ${missing.joinToString(", ")}" }
+    val sample = (TILE_COORDINATES + "{s}").fold(template) { url, placeholder -> url.replace(placeholder, "0") }
+    val uri =
+        try {
+            URI(sample)
+        } catch (e: URISyntaxException) {
+            // Neither the message nor the cause: both quote the URL.
+            throw IllegalArgumentException(
+                "mapTileUrlTemplate is not a valid URL (${e.reason}); its only placeholders are {z}, {x}, {y} and {s}",
+            )
+        }
+    require(uri.scheme?.lowercase() in setOf("http", "https") && uri.host != null) {
+        "mapTileUrlTemplate must be an absolute http or https URL"
     }
 }

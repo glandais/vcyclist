@@ -44,7 +44,7 @@ command line (which win).
 | CORS origins (comma-separated, `*` allowed) | `VCYCLIST_API_CORS_ORIGINS` | none — CORS off |
 | max width or height of a map, pixels | `VCYCLIST_API_MAX_MAP_PIXELS` | 4 096 |
 | max DEM tiles a terrain map may read | `VCYCLIST_API_MAX_MAP_DEM_TILES` | 1 024 |
-| tile server of `/map/tiles` (`{z}/{x}/{y}` template) | `VCYCLIST_API_MAP_TILE_URL` | none — `/map/tiles` answers 503 |
+| tile server of `/map/tiles` (`{z}/{x}/{y}` template, `{s}` allowed; checked at startup) | `VCYCLIST_API_MAP_TILE_URL` | none — `/map/tiles` answers 503 |
 | scratch directory (map tile cache, temporary PNGs) | `VCYCLIST_API_CACHE_DIR` | `${java.io.tmpdir}/vcyclist-api` |
 
 Every limit is published by `GET /api/v1/defaults` under `limits`.

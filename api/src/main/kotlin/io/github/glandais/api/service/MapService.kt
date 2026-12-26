@@ -119,17 +119,24 @@ suspend fun renderTileMap(
         val producer = TileMapProducer(tiles, fetcher, MissingTilePolicy.SKIP)
         renderToBytes(config) { file ->
             val framing = plan.framing
-            producer.createTileMap(
-                file = file,
-                paths = paths,
-                urlPattern = url,
-                margin = plan.margin,
-                maxSize = (framing as? MapFraming.MaxSize)?.pixels,
-                width = (framing as? MapFraming.Size)?.width,
-                height = (framing as? MapFraming.Size)?.height,
-                zoom = (framing as? MapFraming.Zoom)?.zoom,
-                colors = plan.colors,
-            )
+            try {
+                producer.createTileMap(
+                    file = file,
+                    paths = paths,
+                    urlPattern = url,
+                    margin = plan.margin,
+                    maxSize = (framing as? MapFraming.MaxSize)?.pixels,
+                    width = (framing as? MapFraming.Size)?.width,
+                    height = (framing as? MapFraming.Size)?.height,
+                    zoom = (framing as? MapFraming.Zoom)?.zoom,
+                    colors = plan.colors,
+                )
+            } catch (e: IllegalArgumentException) {
+                // The request was checked before the render: what is left is the server's tile URL,
+                // which the message may quote, key included. An `IllegalArgumentException` would be
+                // answered 400 with that message; this one is logged and answered `internal`.
+                throw IllegalStateException("The tile renderer refused this server's tile source", e)
+            }
         }
     }
 }

@@ -184,6 +184,19 @@ class MapRoutesTest {
         }
 
     @Test
+    fun `a tile URL the renderer refuses is a 500 that does not name it`() =
+        withCacheDir { dir ->
+            // What URI.create does on a malformed template: the message quotes the URL, key included.
+            val refusing = TileFetcher { url -> throw IllegalArgumentException("Illegal character in path: $url") }
+            val config = mapConfig(dir, tileUrl = "https://tiles.test/{z}/{x}/{y}.png?apikey=SECRETKEY")
+            apiTest(config = config, deps = offlineDependencies(refusing)) { client ->
+                val response = client.postGpx("/api/v1/map/tiles", GpxFixtures.SAMPLE_GPX)
+                assertTrue("SECRETKEY" !in response.bodyAsText(), "the server's key reached the client: ${response.bodyAsText()}")
+                assertProblem(response, HttpStatusCode.InternalServerError, "internal")
+            }
+        }
+
+    @Test
     fun `missing tiles are painted, counted and reported in a header`() =
         withCacheDir { dir ->
             val calls = AtomicInteger()
