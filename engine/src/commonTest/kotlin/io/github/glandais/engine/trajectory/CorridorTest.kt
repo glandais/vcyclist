@@ -3,6 +3,8 @@ package io.github.glandais.engine.trajectory
 import io.github.glandais.engine.path.Path
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -240,5 +242,63 @@ class CorridorTest {
         }
         assertTrue(worstJump < 0.5, "width steps by $worstJump m between adjacent stations — not smoothed")
         assertTrue(report.roadHalfWidthM[10] < report.roadHalfWidthM[report.size - 10], "the step is still there")
+    }
+
+    /** [laps] of the same rounded square, 200 m between opposite sides, ridden the same way round. */
+    private fun circuit(laps: Int): Path {
+        val xs = ArrayList<Double>()
+        val ys = ArrayList<Double>()
+        var x = 0.0
+        var y = 0.0
+        var heading = 0.0
+
+        fun step(
+            length: Double,
+            turn: Double,
+        ) {
+            heading += turn / 2.0
+            x += length * cos(heading)
+            y += length * sin(heading)
+            heading += turn / 2.0
+            xs += x
+            ys += y
+        }
+        xs += x
+        ys += y
+        repeat(laps) {
+            repeat(4) {
+                repeat(117) { step(176.0 / 117, 0.0) }
+                repeat(12) { step(2.0 * 12.0 * sin(PI / 48.0), PI / 24.0) }
+            }
+        }
+        return CurvatureFixtures.pathOf(xs.toDoubleArray(), ys.toDoubleArray())
+    }
+
+    /** AB15: the second lap is the same road, not a neighbouring one at distance zero. */
+    @Test
+    fun `riding a circuit twice keeps the corridor of one lap`() {
+        val options = RacingLineOptions(corridor = CorridorMode.FULL_ROAD, defaultRoadWidthM = 6.0)
+        val once = analyze(circuit(1), options)
+        for (laps in 2..3) {
+            val report = analyze(circuit(laps), options)
+            assertEquals(once.maxCorridorWidthM, report.maxCorridorWidthM, 0.05, "$laps laps")
+            // Not only the best station: the road is as wide everywhere a lap does not end.
+            val open = (0 until report.size).count { report.corridorHi[it] - report.corridorLo[it] > 4.0 }
+            val openOnce = (0 until once.size).count { once.corridorHi[it] - once.corridorLo[it] > 4.0 }
+            assertTrue(open >= laps * openOnce, "$laps laps: $open open stations, one lap has $openOnce")
+        }
+    }
+
+    @Test
+    fun `riding back on the same road still closes the corridor`() {
+        val (xs, ys) = CurvatureFixtures.straight(300.0, 1.5)
+        val back = xs.reversedArray().drop(1)
+        val path =
+            CurvatureFixtures.pathOf(
+                (xs.toList() + back).toDoubleArray(),
+                (ys.toList() + ys.reversedArray().drop(1)).toDoubleArray(),
+            )
+        val report = analyze(path, RacingLineOptions(corridor = CorridorMode.FULL_ROAD))
+        assertEquals(0.0, report.maxCorridorWidthM, 1e-6)
     }
 }

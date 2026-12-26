@@ -96,7 +96,8 @@ enum class CornerKind {
  * @property regularityFactor `|n| ≤ regularityFactor/|κ|`, keeping the offset map away from the
  *   fold at `1 − κn = 0`
  * @property selfProximityGapM how far apart along the path two points must be before they are
- *   treated as different pieces of road that could collide
+ *   treated as different pieces of road that could collide — unless the second rides the first
+ *   again the same way, as the laps of a circuit do
  * @property straightRunM a straight run at least this long gets a pin at its midpoint
  * @property straightRadiusM what counts as straight for that purpose
  * @property widthSmoothWindowM arclength kernel applied to the width before it becomes a

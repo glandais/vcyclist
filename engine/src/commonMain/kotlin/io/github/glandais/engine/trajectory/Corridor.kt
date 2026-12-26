@@ -49,6 +49,8 @@ internal object Corridor {
      */
     private const val SAME_ROAD_HEADING_RAD = PI / 2.0
 
+    private val NO_PASS = DoubleArray(0)
+
     /**
      * Resolve the per-point road width: what the path carries, the default where it does not, then
      * smoothed over [RacingLineOptions.widthSmoothWindowM] of arclength.
@@ -102,7 +104,7 @@ internal object Corridor {
         }
 
         applyRegularityClamp(frame, options, lo, hi)
-        applySelfProximityClamp(frame, options, lo, hi)
+        applySelfProximityClamp(frame, widthM, options, lo, hi)
         applyPins(frame, options, lo, hi)
 
         // Whatever the clamps did, the interval must remain non-empty and must still contain a
@@ -167,12 +169,19 @@ internal object Corridor {
      * Where the heading test over-triggers, on a genuinely tight single bend, the offset it allows
      * is larger than the regularity clamp already permits, so nothing changes.
      *
+     * Riding the **same road again the same way** — the second lap of a circuit — is not a neighbour
+     * either. A station far along the path, heading the same way and nearer than half the road's
+     * width is on this very road, and so is everything within [RacingLineOptions.selfProximityGapM]
+     * of it along the path. Without this, every lap but a single one closes the corridor to zero.
+     * The opposite heading keeps the clamp: an out-and-back meets itself.
+     *
      * The search is a uniform grid hash keyed on integer bucket indices — integers, not hashed
      * floats, so it is bit-reproducible across targets — probing the nine neighbouring buckets.
      * Expected `O(n)`, with the grid side chosen so a bucket holds few points at 1–2 m spacing.
      */
     private fun applySelfProximityClamp(
         frame: PlanarFrame,
+        widthM: DoubleArray,
         options: RacingLineOptions,
         lo: DoubleArray,
         hi: DoubleArray,
@@ -186,20 +195,17 @@ internal object Corridor {
         for (i in 0 until n) {
             val bx = bucketOf(frame.x[i])
             val by = bucketOf(frame.y[i])
+            val passes = otherPasses(frame, buckets, i, widthM[i] / 2.0, options.selfProximityGapM)
             var nearest = Double.MAX_VALUE
             for (dx in -1..1) {
                 for (dy in -1..1) {
                     val cell = buckets[cellKey(bx + dx, by + dy)] ?: continue
                     for (j in cell) {
-                        val alongPath = abs(frame.s[j] - frame.s[i])
-                        val ddx = frame.x[j] - frame.x[i]
-                        val ddy = frame.y[j] - frame.y[i]
-                        val d = sqrt(ddx * ddx + ddy * ddy)
-                        val headingGap = abs(LocalFrame.unwrap(frame.theta[j] - frame.theta[i]))
-                        val sameRoad =
-                            alongPath <= options.selfProximityGapM && headingGap < SAME_ROAD_HEADING_RAD
-                        if (sameRoad) continue
-                        if (d < nearest) nearest = d
+                        val d = distance(frame, i, j)
+                        if (d >= nearest) continue
+                        val alongPath = min(abs(frame.s[j] - frame.s[i]), gapToNearest(passes, frame.s[j]))
+                        if (alongPath <= options.selfProximityGapM && sameHeading(frame, i, j)) continue
+                        nearest = d
                     }
                 }
             }
@@ -209,6 +215,65 @@ internal object Corridor {
             hi[i] = min(hi[i], allowed)
         }
     }
+
+    /**
+     * Where, along the path, the route rides the road of station [i] again the same way: the
+     * arclengths, ascending, of the stations more than [gapM] away along the path, closer than
+     * [halfRoadM], and heading the same way. Empty on a route that never repeats itself.
+     */
+    private fun otherPasses(
+        frame: PlanarFrame,
+        buckets: Map<Long, List<Int>>,
+        i: Int,
+        halfRoadM: Double,
+        gapM: Double,
+    ): DoubleArray {
+        var found: MutableList<Double>? = null
+        val bx = bucketOf(frame.x[i])
+        val by = bucketOf(frame.y[i])
+        for (dx in -1..1) {
+            for (dy in -1..1) {
+                for (j in buckets[cellKey(bx + dx, by + dy)] ?: continue) {
+                    if (abs(frame.s[j] - frame.s[i]) <= gapM) continue
+                    if (distance(frame, i, j) >= halfRoadM || !sameHeading(frame, i, j)) continue
+                    found = (found ?: mutableListOf()).apply { add(frame.s[j]) }
+                }
+            }
+        }
+        return found?.toDoubleArray()?.apply { sort() } ?: NO_PASS
+    }
+
+    /** Distance from [s] to the closest of [sorted], infinite when there is none. */
+    private fun gapToNearest(
+        sorted: DoubleArray,
+        s: Double,
+    ): Double {
+        var low = 0
+        var high = sorted.size
+        while (low < high) {
+            val mid = (low + high) ushr 1
+            if (sorted[mid] < s) low = mid + 1 else high = mid
+        }
+        val after = if (low < sorted.size) sorted[low] - s else Double.POSITIVE_INFINITY
+        val before = if (low > 0) s - sorted[low - 1] else Double.POSITIVE_INFINITY
+        return min(before, after)
+    }
+
+    private fun distance(
+        frame: PlanarFrame,
+        i: Int,
+        j: Int,
+    ): Double {
+        val dx = frame.x[j] - frame.x[i]
+        val dy = frame.y[j] - frame.y[i]
+        return sqrt(dx * dx + dy * dy)
+    }
+
+    private fun sameHeading(
+        frame: PlanarFrame,
+        i: Int,
+        j: Int,
+    ): Boolean = abs(LocalFrame.unwrap(frame.theta[j] - frame.theta[i])) < SAME_ROAD_HEADING_RAD
 
     private fun bucketOf(v: Double): Long = floor(v / GRID_M).toLong()
 
