@@ -10,6 +10,7 @@ Les améliorations issues de la recherche (`RNN`) restent dans
 ## Comment lire
 
 **Statut** : 🔵 ouvert · ✅ corrigé ou livré (citer le commit) · ⚪ différé · ❌ rejeté (dire pourquoi).
+Source « consommateur JVM » : retour d'un projet Java qui utilise la bibliothèque en 6.16.0, après l'audit.
 Un ID ne change jamais ; une entrée close garde sa ligne.
 
 **Preuve** des bugs :
@@ -28,7 +29,7 @@ Les fichiers sont cités par leur nom, avec le chemin s'il est ambigu (`README.m
 | | Nombre |
 |---|---|
 | Bugs de sévérité haute | 13 |
-| Bugs de sévérité moyenne | 26 |
+| Bugs de sévérité moyenne | 28 |
 | Bugs de sévérité basse | 29 |
 | Simplifications | 32 |
 | Features | 26 |
@@ -66,15 +67,15 @@ Ordre conseillé :
 |---|---|---|---|---|---|---|---|
 | AB14 | Moy. | ✔ | `ElevationStep.kt:38`, `ElevationStep.kt:63`, `ElevationGain.kt:80` | Corriger l'altitude d'un chemin déjà lissé rapporte le D+ d'avant : `sourceElevation` n'est pas effacé. Colline de 80 m : 79 m en un passage, **0 m** en deux. Touche les bibliothèques JVM et JS | Remettre `sourceElevation` à NaN dans `fixElevation*` | geometrie | 🔵 |
 | AB15 | Moy. | ✔ | `Corridor.kt:193` | La racing line est nulle dès qu'un circuit est parcouru deux fois : le tour suivant est pris pour une autre route. `FULL_ROAD` : corridor 5 m et −3,4 % sur 1 tour, **0 m** sur 2 et 3, avec `converged = true`. Option désactivée par défaut | Ignorer un voisin de même cap à moins d'une demi-largeur de route | geometrie | 🔵 |
-| AB16 | Moy. | ✔ | `ClimbDetector.kt:81`, `ClimbDetector.kt:210` | Une montée valide située avant une plus forte est perdue. 3 km à 3,3 %, 2,5 km de plat, 10 km à 10 % : un seul col rendu. Réel : `sample.gpx` perd km 70,0-71,4 (+64 m, 4,6 %) | Relancer la recherche dans les intervalles restants | physique | 🔵 |
+| AB16 | Moy. | ✔ | `ClimbDetector.kt:81`, `ClimbDetector.kt:210` | Une montée valide située avant une plus forte est perdue. 3 km à 3,3 %, 2,5 km de plat, 10 km à 10 % : un seul col rendu. Réel : `sample.gpx` perd km 70,0-71,4 (+64 m, 4,6 %) | Relancer la recherche dans les intervalles restants. **À annoncer** : un consommateur JVM stocke les cols et devra les recalculer | physique, consommateur JVM | 🔵 |
 | AB17 | Moy. | ✔ | `Path.kt:368`, `RhoProvider.kt:35`, `GpxFromPath.kt:69` | `Path.fromCoordinates` simule un air à 0 °C (densité +5,5 %, durée +1,7 % à plat) et exporte puissance, FC, cadence et température à 0. Deux KDoc affirment à tort que tout champ naît NaN. Appelants Kotlin et Java | `nanDefault = true` sur ces 4 champs puis `:codegen:run`, ou NaN dans `fromCoordinates` | physique, gpxfit | 🔵 |
 | AB18 | Moy. | ✔ | `CoursePhysics.kt:23` | `CoursePhysics(...)` prend une densité d'air constante, le pipeline par défaut l'estime par altitude et température : +1,1 à +1,5 % de durée selon la trace, sans le dire à l'appelant | `RhoProviderEstimate` par défaut ; `CoursePhysicsTest.kt:25` fige l'actuel. À annoncer | transversal | 🔵 |
 | AB19 | Moy. | ✔ | `Cyclist`, `Bike`, `Wind` (`:engine`) | Paramètres physiques absurdes acceptés. HTTP `maxSpeedKmH: -3` : 200 et durée négative. CLI : poids NaN 184 s sur 5 km, Crr −1 186 s, `--cyclist-max-speed 0` OOM. JS `{windSpeed: 5}` sans direction : 18,3 s au lieu de 48,8 | `require` dans les `init`, pour toutes les portes d'un coup. À annoncer | api, facades | 🔵 |
 | AB20 | Moy. | ✔ | `GpxParser.kt:484` | `<time>` sans fuseau (`2024-05-01T10:00:00`, légal en `xsd:dateTime`), `+0200` ou secondes absentes : toute l'horloge est perdue sans avertissement | Réessayer avec `Z` sans fuseau ; normaliser `+hhmm` | gpxfit | 🔵 |
 | AB21 | Moy. | ✔ | `ExportCommand.kt:249`, `Exporter.kt:113` | `export --fit` d'une route sans horloge : tous les records au même instant, ce qu'un Garmin Edge trace en ligne droite selon `CourseClock.kt:33` (non testé sur appareil). La note `[^clock]` de `surface-coverage.md` justifie l'écart par une prémisse fausse | `withCourseClock()` quand `!hasUsableClock`, avec avertissement | gpxfit | 🔵 |
-| AB22 | Moy. | ✔ | `GpxParser.kt:37`, `GpxWriter.kt:291` | Un caractère de contrôle dans un nom passe la lecture puis fait échouer l'écriture, après toute la simulation. U+0000 produit un XML invalide sans erreur | Filtrer dans `writeSimpleText` | gpxfit | 🔵 |
+| AB22 | Moy. | ✔ | `GpxParser.kt:37`, `GpxWriter.kt:291` | Un caractère de contrôle dans un nom passe la lecture puis fait échouer l'écriture, après toute la simulation. U+0000 produit un XML invalide sans erreur | Filtrer dans `writeSimpleText` | gpxfit, consommateur JVM | 🔵 |
 | AB23 | Moy. | ✔ | `FitEncoder.kt`, `PathToFit.kt` | Date de départ FIT hors plage : fichier faux sans erreur. 1970 relu 2106, 2200 relu 2063. `startTimeEpochMs: 0` y mène | `require` sur le premier et le dernier instant ; 400 côté HTTP | gpxfit, api | 🔵 |
-| AB24 | Moy. | ✔ | `ExportMapping.kt` (`toFit`), `Exporter.kt` | HTTP : un nom FIT de plus de 254 octets UTF-8 donne un 500 (`FitFieldException`) | 400 `invalid-option` | api | 🔵 |
+| AB24 | Moy. | ✔ | `ExportMapping.kt` (`toFit`), `Exporter.kt` | Un nom FIT de plus de 254 octets UTF-8 lève `FitFieldException` : 500 en HTTP, et tout l'import échoue chez un consommateur JVM | Couper à 254 octets UTF-8 sans casser un caractère, dans `:fit` ; un 400 HTTP seul ne couvrirait pas la bibliothèque | api, consommateur JVM | 🔵 |
 | AB25 | Moy. | ✔ | `MapService.kt` (`checkTileFrame`), `MapMapping.kt` | `margin` contourne `maxMapPixels` : limite 512, PNG de 3683 px ; marge 1e6 : 500. `/map/terrain` : lecture seulement | Contrôler les dimensions du cadre pour tous les cadrages (AS23) | api | 🔵 |
 | AB26 | Moy. | ✔ | `ElevationGateway.kt` | Un cache d'altitude par zoom demandé, jamais libéré : environ 200 Mio par zoom, mesuré sur deux | `cacheSize` réglable, repli partagé, nombre de fournisseurs borné | api | 🔵 |
 | AB27 | Moy. | ✔ | `map/…/TileFetcher.kt:56`, `StatusPagesConfig.kt` | Avec un gabarit de tuiles mal formé (`{r}`), le 400 renvoie au client l'URL complète, **clé d'API comprise** | Valider le gabarit au démarrage ; 500 sans message pour une exception levée pendant le calcul | api | 🔵 |
@@ -90,6 +91,8 @@ Ordre conseillé :
 | AB37 | Moy. | ✔ | `GpxAnalysisView.vue:318`, `FieldsSidebar.vue:55` | Démo : le tiroir « Chart Fields », ouvert par défaut sur 48 % de la largeur, cache presque toute la carte à 1440 px | Fermé par défaut, ou largeur fixe | demo | 🔵 |
 | AB38 | Moy. | L | `useElevationChart.ts:54` | Démo : axe x catégoriel dans l'explorateur. Après filtrage, un segment de 25 m et un de 2 km ont la même largeur : pentes visibles fausses | Axe `linear` avec des points `{x, y}` | demo | 🔵 |
 | AB39 | Moy. | L | `demo/build.gradle.kts:39` | `:demo:npmBuild` ne déclare ni le bundle moteur ni `DEPLOY_TARGET` en entrée : un `dist` périmé est possible en local. Le site publié n'est pas concerné | `inputs.dir` et `inputs.property` | demo | 🔵 |
+| AB69 | Moy. | ✔ | `GpxToPath.kt:169` | Un `<ele>` absent vaut 0 m (choix documenté, à revoir). Un seul point manquant sur 100 à 1000 m d'altitude, sans correction DEM : D+ de 728 m au lieu de 0, durée 739 s au lieu de 521 | Interpoler les trous quand d'autres points ont une altitude, avec AB06 | gpxfit, consommateur JVM | 🔵 |
+| AB70 | Moy. | ✔ | `GpxParser.kt`, `GpxXmlRepair.kt` | Un préfixe non déclaré (`gpxtpx:hr` sans `xmlns`) fait refuser le fichier entier (« undefined prefix ») | Ajouter la déclaration manquante à la réparation | gpxfit, consommateur JVM | 🔵 |
 
 ### Sévérité basse
 
@@ -183,7 +186,7 @@ Les gains en lignes sont des estimations, sauf AS01, AS04 et AS32.
 | AS28 | Démo : un `updateNested` pour cinq fonctions | 40 lignes | Faible | S | demo | 🔵 |
 | AS29 | Démo : `watch` vide, champs de `useClimbs` non lus | Code mort ; afficher `error` plutôt que le retirer | Faible | S | demo | 🔵 |
 | AS30 | Archiver `surface-alignment.md`, livré sauf S10 | 480 lignes hors des tâches ouvertes | Garder le raisonnement S10 accessible | S | transversal | 🔵 |
-| AS31 | Déprécier le public sans appelant : `getRealOptimalPower`, `DeckDetector.surfaceWindows`, `GpxTrack.highway`, inverses de `FitUnits`, `convertBatch`, `pointToSegment3D`, `RGBColor`, `Path.subPath`, `PointField.byCategory` | Environ 100 lignes ou plus à la prochaine majeure | **Rupture d'API** : `@Deprecated` d'abord | S | physique, geometrie, gpxfit, transversal | 🔵 |
+| AS31 | Déprécier le public sans appelant : `getRealOptimalPower`, `DeckDetector.surfaceWindows`, `GpxTrack.highway`, inverses de `FitUnits`, `convertBatch`, `pointToSegment3D`, `RGBColor`, `Path.subPath`, `PointField.byCategory` | Environ 100 lignes ou plus à la prochaine majeure | **Rupture d'API** : `@Deprecated` d'abord. Un consommateur JVM appelle le constructeur `GpxTrack` à 6 arguments (lu) | S | physique, geometrie, gpxfit, transversal | 🔵 |
 | AS32 | Racing line : décider de la garder. Gains mesurés −0,54 %, −0,81 %, +0,07 % | 1 593 lignes de main sur sept surfaces | **Rupture d'API**. Arbitrage, pas une recommandation | L | transversal | 🔵 |
 
 ### À ne pas simplifier
@@ -221,7 +224,7 @@ Ce sont des propositions : leur faisabilité a été lue dans le code, mais aucu
 | AF15 | Mode « altitudes seulement » sur toutes les portes | Itinéraire sans physique | `fixAndCorrect` existe sur JVM ; contourne AB04 | S/M | geometrie | 🔵 |
 | AF16 | `sourceDistance` par point, puis tronçons ponts et tunnels exposés | Superposer original et simulé | Change le format fil ; écarté aujourd'hui par `docs/guides/elevation.md`, à rouvrir | M | geometrie | 🔵 |
 | AF17 | `GpxParser.parse(ByteArray)` : encodage déclaré, BOM, repli Latin-1 | Vieux fichiers | Corrige AB59 | M | gpxfit | 🔵 |
-| AF18 | Import plus tolérant : préfixe non déclaré (fichier refusé, reproduit), `pwr:PowerInWatts`, nom des GPX 1.0 | Fichiers réels | Trois petits ajouts | S | gpxfit | 🔵 |
+| AF18 | Import plus tolérant : `pwr:PowerInWatts`, nom des GPX 1.0 (préfixe non déclaré : voir AB70) | Fichiers réels | Deux petits ajouts | S | gpxfit | 🔵 |
 | AF19 | Reprise sur erreur transitoire des tuiles | Tout le monde | Seuls 429 et 503 sont retentés ; une coupure supprime tous les ponts | S | elevation | 🔵 |
 | AF20 | Attribution incrustée sur les cartes PNG | CLI, API, Java | OSM et le MNT exigent un crédit, que `:map` ne signale pas | S/M | elevation | 🔵 |
 | AF21 | Tuiles haute définition et `maxZoom` | Cartes imprimées | Après AB34 | M | elevation | 🔵 |
@@ -240,7 +243,6 @@ Signalé par l'audit sans preuve suffisante, donc sans ID :
 
 - Après deux OOM alors qu'un calcul abandonné tournait encore, le port HTTP n'écoutait plus. Vu une fois, non reproduit.
 - `vcTileGeometryJson` annonce toujours `"encoding":"terrarium"`, même pour `ign-lidar-hd`. Effet sur un hôte inconnu.
-- Choix documenté à revoir : un `<ele>` absent vaut 0 m. Un seul point sur 100 à 1000 m d'altitude donne 728 m de D+ au lieu de 0 sans correction DEM.
 
 ## Non couvert
 
