@@ -290,17 +290,16 @@ cd /tmp/consumer && npm install /path/to/glandais-vcyclist-engine-<v>.tgz
 
 A tarball install reproduces a registry install faithfully, transitive dependencies included.
 
-Then call `parseGpx` / `enhance` / `writeGpx`. **Use a namespace import, not named imports** —
-the Kotlin/JS UMD bundle has exactly one top-level export, `io`:
+Then call `parseGpx` / `enhance` / `writeGpx`:
 
 ```js
-const engine = require('@glandais/vcyclist-engine').io.github.glandais.engine;
-const out = await engine.enhance(engine.parseGpx(xml), null);
+const { enhance, parseGpx } = require('@glandais/vcyclist-engine');
+const out = await enhance(parseGpx(xml), null);
 ```
 
-*g19 result: passes* — 3 input points to 1021 enhanced points, 2001.5 m, valid GPX out. Note
-that this is also how the export shape was found to contradict the README, which documented
-named imports that never worked; the snippets there were corrected in g19.
+*g19 result: passes* — 3 input points to 1021 enhanced points, 2001.5 m, valid GPX out. That
+run predates the generated `index.mjs` / `index.cjs`, which are what make the named imports above
+work; `JsSnippetTest` keeps the documented imports in line with them.
 
 ## First-time setup checklist
 

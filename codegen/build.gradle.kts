@@ -48,6 +48,11 @@ tasks.withType<Test>().configureEach {
         .dir(rootProject.file("demo/src"))
         .withPropertyName("demoSourcesUnderTest")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // `JsSnippetTest` compares the imports of the documented snippets with the npm facades.
+    inputs
+        .files(rootProject.file("README.md"), fileTree(rootProject.file("docs/guides")) { include("*.md") })
+        .withPropertyName("jsSnippetsUnderTest")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
     // `TsFacadeTest` renders both JS façades and compares against the committed TypeScript, and
     // `EnumCatalog` WALKS the commonMain trees looking for the wire catalogues. Directories, per
     // the rule above — and this one bit for the fourth time before it was written down: with the

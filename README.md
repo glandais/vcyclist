@@ -180,14 +180,10 @@ of them matter, `…Blocking` on a UI thread being the obvious one.
 
 ### JavaScript / TypeScript
 
-Kotlin/JS emits a UMD bundle that preserves the package namespace, so there is exactly one
-top-level export. Named imports do not work — unwrap it once:
+Named imports, from ESM or CommonJS (`require`), with TypeScript types included:
 
 ```js
-import * as engineRaw from '@glandais/vcyclist-engine';
-const engine = engineRaw.io.github.glandais.engine;
-
-const { parseGpx, enhance, writeGpx, pathSize, pathTotalDistance } = engine;
+import { parseGpx, enhance, writeGpx, pathSize, pathTotalDistance } from '@glandais/vcyclist-engine';
 
 const path = parseGpx(gpxXml);
 const out  = await enhance(path, null);          // physics only; { fixElevation: true } for DEM
