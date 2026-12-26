@@ -1,5 +1,6 @@
 package io.github.glandais.engine.io
 
+import io.github.glandais.engine.gpx.GpxDecimal
 import kotlin.math.abs
 import kotlin.math.round
 
@@ -64,15 +65,25 @@ internal object CsvNumberFormat {
         return formatFixed(value, MAX_AUTO_DECIMALS)
     }
 
-    /** Fixed-point formatting with exactly [decimals] fractional digits, never exponential. */
+    /** 2^53: below it, the scaled value [formatFixed] rounds is an exact integer. */
+    private const val MAX_EXACT_SCALED = 9_007_199_254_740_992.0
+
+    /**
+     * Fixed-point formatting with exactly [decimals] fractional digits, never exponential.
+     *
+     * From 2^53 scaled units on, the product below is no longer exact, and past 2^63 it does not
+     * even fit the `Long`: `9223372.036854775807` came out in place of any time beyond 2 h 34 at
+     * 12 decimals. [formatFixedFromDigits] takes over there.
+     */
     private fun formatFixed(
         value: Double,
         decimals: Int,
     ): String {
         val negative = value < 0.0
         val absValue = abs(value)
-        val scale = pow10Long[decimals].toDouble()
-        val scaledLong = round(absValue * scale).toLong()
+        val scaled = absValue * pow10Long[decimals].toDouble()
+        if (scaled >= MAX_EXACT_SCALED) return formatFixedFromDigits(value, decimals)
+        val scaledLong = round(scaled).toLong()
         val whole = pow10Long[decimals]
         val intPart = scaledLong / whole
         val sign = if (negative && scaledLong != 0L) "-" else ""
@@ -82,5 +93,30 @@ internal object CsvNumberFormat {
             val fracPart = (scaledLong % whole).toString().padStart(decimals, '0')
             "$sign$intPart.$fracPart"
         }
+    }
+
+    /**
+     * [formatFixed] on the decimal digits of [value] rather than on its scaled product. [value]
+     * is large here (at least 2^53 / 10^[decimals]) and a `Double` has 17 significant digits at
+     * most, so when the fraction is cut the kept digits fit a `Long`.
+     */
+    private fun formatFixedFromDigits(
+        value: Double,
+        decimals: Int,
+    ): String {
+        val text = GpxDecimal.format(abs(value))
+        val dot = text.indexOf('.')
+        val whole = if (dot == -1) text else text.substring(0, dot)
+        val fraction = if (dot == -1) "" else text.substring(dot + 1)
+        val digits =
+            if (fraction.length <= decimals) {
+                whole + fraction.padEnd(decimals, '0')
+            } else {
+                val kept = (whole + fraction.substring(0, decimals)).toLong()
+                (if (fraction[decimals] >= '5') kept + 1 else kept).toString()
+            }
+        val sign = if (value < 0.0) "-" else ""
+        val split = digits.length - decimals
+        return if (decimals == 0) "$sign$digits" else "$sign${digits.substring(0, split)}.${digits.substring(split)}"
     }
 }
