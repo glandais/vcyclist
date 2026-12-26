@@ -116,10 +116,11 @@ object GpxXmlRepair {
     /**
      * XML 1.0 forbids most C0 control characters outside `\t \n \r`, and the whole surrogate
      * range outside of valid pairs. Buggy firmware occasionally embeds a stray NUL byte or
-     * similar in a `<name>`/`<desc>`, which a strict parser rejects outright. Valid surrogate
+     * similar in a `<name>`/`<desc>`, which a strict parser rejects outright (the JVM backend lets
+     * it through, so [GpxWriter] applies this to the names it writes too). Valid surrogate
      * pairs (real astral characters, e.g. emoji in a track name) are recognised and kept intact.
      */
-    private fun stripIllegalControlChars(xml: String): Pair<String, Int>? {
+    internal fun stripIllegalControlChars(xml: String): Pair<String, Int>? {
         var count = 0
         var sb: StringBuilder? = null
         var i = 0

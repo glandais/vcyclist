@@ -292,14 +292,18 @@ object GpxWriter {
         widthM: Double,
     ) = writeNamespaced(w, NS_VCYCLIST, "roadWidth", PREFIX_VCYCLIST, GpxDecimal.format(widthM))
 
-    /** Emit `<localName>text</localName>` in the default GPX namespace. */
+    /**
+     * Emit `<localName>text</localName>` in the default GPX namespace, without the characters XML 1.0
+     * forbids. The JVM reader lets them in from a sloppy file, and here one of them either threw,
+     * after the whole simulation, or (U+0000, a lone surrogate) gave a file nobody can read.
+     */
     private fun writeSimpleText(
         w: XmlWriter,
         localName: String,
         text: String,
     ) {
         w.startTag(NS_GPX, localName, "")
-        w.text(text)
+        w.text(GpxXmlRepair.stripIllegalControlChars(text)?.first ?: text)
         w.endTag(NS_GPX, localName, "")
     }
 

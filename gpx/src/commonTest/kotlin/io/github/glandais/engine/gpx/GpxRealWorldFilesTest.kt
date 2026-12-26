@@ -125,4 +125,18 @@ class GpxRealWorldFilesTest {
         val xml = GpxWriter.write(GpxDocument(tracks = listOf(GpxTrack(points = listOf(p))), waypoints = listOf(wpt)))
         for (bad in listOf("NaN", "Infinity", "<ele", "<extensions")) assertTrue(bad !in xml, "$bad in $xml")
     }
+
+    // --- names --------------------------------------------------------------------------
+
+    @Test
+    fun writerDropsCharactersXmlForbids() {
+        val clef = "𝄞"
+        for (bad in listOf(0x0, 0x1, 0x1F, 0xFFFE, 0xD834, 0xDD1E)) {
+            val name = "a" + Char(bad) + "b" + clef
+            val doc = GpxDocument(name = name, tracks = emptyList(), waypoints = listOf(GpxWaypoint(1.0, 2.0, name = name)))
+            val read = GpxParser.parse(GpxWriter.write(doc), repairOnFailure = false)
+            assertEquals("ab$clef", read.name, bad.toString(16))
+            assertEquals("ab$clef", read.waypoints.single().name, bad.toString(16))
+        }
+    }
 }
