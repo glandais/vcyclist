@@ -3,6 +3,7 @@ package io.github.glandais.map
 import io.github.glandais.elevation.ElevationProvider
 import io.github.glandais.elevation.LatLon
 import io.github.glandais.elevation.MathConstants
+import io.github.glandais.elevation.TerrainOrigin
 import io.github.glandais.engine.path.Path
 import kotlinx.coroutines.runBlocking
 import java.awt.AlphaComposite
@@ -74,7 +75,7 @@ import kotlin.math.sqrt
  *
  * ## Missing data
  *
- * Outside DEM coverage the provider yields `NaN`. Those pixels are painted [NO_DATA_COLOR], a
+ * Outside DEM coverage the [ElevationSampler] yields `NaN`. Those pixels are painted [NO_DATA_COLOR], a
  * neutral grey — deliberately **not** black, which would read as an altitude at the bottom of
  * the ramp, and not any colour on the cyan→magenta ramp either. Missing data is visibly missing.
  *
@@ -316,10 +317,16 @@ fun interface ElevationSampler {
     suspend fun sample(points: List<LatLon>): DoubleArray
 
     companion object {
-        /** Adapter over the real provider, using its tile-grouped batch call. */
+        /**
+         * Adapter over the real provider, using its tile-grouped batch call. The provider itself reads
+         * 0 m where no source has data; the origin of each value tells that apart from sea level.
+         */
         fun of(provider: ElevationProvider): ElevationSampler =
             ElevationSampler { points ->
-                provider.setElevations(points).map { it.elevation }.toDoubleArray()
+                provider
+                    .setElevationsWithOrigin(points)
+                    .map { if (it.origin == TerrainOrigin.NONE) Double.NaN else it.elevation }
+                    .toDoubleArray()
             }
     }
 }

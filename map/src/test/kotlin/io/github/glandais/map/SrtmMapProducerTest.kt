@@ -1,7 +1,10 @@
 package io.github.glandais.map
 
+import io.github.glandais.elevation.ElevationProvider
+import io.github.glandais.elevation.ElevationProviderConfig
 import io.github.glandais.elevation.LatLon
 import io.github.glandais.elevation.MathConstants
+import io.github.glandais.elevation.RawTile
 import io.github.glandais.engine.path.Path
 import java.awt.Color
 import java.io.File
@@ -249,6 +252,21 @@ class SrtmMapProducerTest {
         // Out-of-range input is clamped rather than producing a nonsense colour.
         assertEquals(SrtmMapProducer.terrainColor(0.0), SrtmMapProducer.terrainColor(-1.0))
         assertEquals(SrtmMapProducer.terrainColor(1.0), SrtmMapProducer.terrainColor(2.0))
+    }
+
+    /** Audit AB51: the provider reads 0 m where no source has data; the map must not. */
+    @Test
+    fun `a real provider's missing data is painted as such`() {
+        val config = ElevationProviderConfig(zoomLevel = 0, tileSize = 4, tileUrlTemplate = "t://{z}/{x}/{y}")
+
+        fun corner(rgb: Byte): Color {
+            val provider = ElevationProvider(config) { RawTile(4, 4, ByteArray(64) { i -> if (i % 4 == 0) rgb else 0 }) }
+            val file = outputFile()
+            SrtmMapProducer(provider).createSrtmMap(file, listOf(stelvio()), maxSize = 128)
+            return Color(ImageIO.read(file).getRGB(0, 0))
+        }
+        assertEquals(SrtmMapProducer.NO_DATA_COLOR, corner(0), "RGB (0, 0, 0) is no data")
+        assertEquals(Color(255, 255, 0), corner(128.toByte()), "0 m is an altitude, not a gap")
     }
 
     /** Audit AB52. */
