@@ -326,6 +326,33 @@ class GpxRoutesTest {
         }
 
     @Test
+    fun `unknown parts of a chunked multipart body count toward maxBodyBytes`() =
+        apiTest(config = testConfig(maxBodyBytes = 10_000)) { client ->
+            val boundary = "vcyclist-test-boundary"
+
+            suspend fun send(parts: Int): HttpResponse =
+                client.post("/api/v1/gpx/parse") {
+                    setBody(
+                        object : OutgoingContent.WriteChannelContent() {
+                            override val contentType = ContentType.MultiPart.FormData.withParameter("boundary", boundary)
+
+                            override suspend fun writeTo(channel: ByteWriteChannel) {
+                                val part =
+                                    "--$boundary\r\nContent-Disposition: form-data; name=\"zzz\"; filename=\"z\"\r\n\r\n" +
+                                        "z".repeat(1_000) + "\r\n"
+                                repeat(parts) { channel.writeFully(part.encodeToByteArray()) }
+                                channel.writeFully("--$boundary--\r\n".encodeToByteArray())
+                            }
+                        },
+                    )
+                }
+            // Each part is under the limit; together they are three times over it.
+            assertProblem(send(30), HttpStatusCode.PayloadTooLarge, "payload-too-large")
+            // Under it, every unknown part is still listed.
+            assertEquals(listOf("part:zzz", "part:zzz"), assertProblem(send(2), HttpStatusCode.BadRequest, "unknown-key").unknownKeys)
+        }
+
+    @Test
     fun `more points than maxTrackPoints is too-many-points`() =
         apiTest(config = testConfig(maxTrackPoints = 1)) { client ->
             assertProblem(client.raw(GpxFixtures.SAMPLE_GPX), HttpStatusCode.PayloadTooLarge, "too-many-points")

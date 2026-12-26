@@ -200,8 +200,12 @@ private suspend fun <R> ApplicationCall.receiveGpxMultipart(
     val unknown = mutableListOf<String>()
     var consumed = 0L
 
+    // Every part is read through here, an unknown one included: a chunked body announces no length,
+    // so what is not counted is not limited. Its headers count too, or empty parts would be free.
     suspend fun readPart(part: PartData): ByteArray? {
+        consumed += part.headers.entries().sumOf { (name, values) -> name.length + values.sumOf { it.length } }
         val remaining = maxBodyBytes - consumed
+        if (remaining < 0) throw payloadTooLarge(maxBodyBytes)
         val bytes =
             when (part) {
                 is PartData.FormItem -> part.value.encodeToByteArray().also { if (it.size > remaining) throw payloadTooLarge(maxBodyBytes) }
@@ -226,6 +230,7 @@ private suspend fun <R> ApplicationCall.receiveGpxMultipart(
 
                 GpxParts.REQUEST -> {
                     if (requestSerializer == null) {
+                        readPart(part)
                         unknown += "part:$name"
                     } else {
                         if (requestText != null) {
@@ -239,7 +244,10 @@ private suspend fun <R> ApplicationCall.receiveGpxMultipart(
                     }
                 }
 
-                else -> unknown += "part:${name.orEmpty()}"
+                else -> {
+                    readPart(part)
+                    unknown += "part:${name.orEmpty()}"
+                }
             }
         } finally {
             part.release()
