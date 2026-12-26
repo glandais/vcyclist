@@ -2,6 +2,7 @@ import { fieldDefinitions, type PointFieldProp } from '@glandais/vcyclist-engine
 import type { Ref } from 'vue';
 import { onUnmounted, watch } from 'vue';
 import { type Config, DEFAULT_CONFIG, PowerSourceType } from '~/types';
+import { mergeWithDefaults } from '~/utils/config';
 
 const STORAGE_KEY = 'vcyclist-demo-config';
 const DEBOUNCE_MS = 1000;
@@ -21,77 +22,40 @@ const serializeConfig = (config: Config): SerializableConfig => {
     };
 };
 
+/** `wheelRadiusM` as the first builds saved it: the diameter of a 700c wheel. */
+const LEGACY_WHEEL_DIAMETER_M = 0.7;
+
 /**
- * Bring a config saved by an older build up to the current shape.
+ * Bring a config saved by an older build, or damaged, up to the current shape.
  *
- * The engine dropped the elapsed-time fatigue provider in ledger R17, so a stored
- * `power.type === 'constant_tiring'` now makes `enhanceWithCourse` throw
- * (`Unknown PowerProviderDto.type`). Map it onto the durability model that replaced it; the
- * old `tiringDuration` has no equivalent — fatigue is driven by supra-CP work, not by a
- * duration — so it is dropped and CP falls back to the default.
+ * Whatever the saved build did not know about takes its default (see `mergeWithDefaults`). Only a
+ * value that changed *meaning* needs a line of its own:
+ *
+ * - `power.type === 'constant_tiring'`: the engine dropped the elapsed-time fatigue provider in
+ *   ledger R17 and now throws on it. Mapped onto the durability model that replaced it. The old
+ *   `tiringDuration` has no equivalent — fatigue is driven by supra-CP work, not by a duration —
+ *   so it is dropped and CP falls back to the default.
+ * - `bike.wheelRadiusM === 0.7`: the old default, a diameter stored as a radius.
  */
-const migrateConfig = (data: SerializableConfig): SerializableConfig => {
-    // Read as an untyped bag: the value on disk may predate the current PowerParams shape.
-    const power = data.power as unknown as
-        (Omit<Partial<Config['power']>, 'type'> & { type?: string }) | undefined;
-    if (power?.type === 'constant_tiring') {
-        data.power = {
-            ...DEFAULT_CONFIG.power,
-            type: PowerSourceType.durability,
-            power: power.power ?? DEFAULT_CONFIG.power.power,
-            useHarmonics: power.useHarmonics ?? DEFAULT_CONFIG.power.useHarmonics,
-        };
-    } else if (power) {
-        // Fill in whatever the saved build did not know about (wPrime, pacing, slew…). A missing
-        // key must not reach the DTO as `undefined`: the engine reads that as "use my default",
-        // which is indistinguishable from a deliberate choice and hides the gap.
-        data.power = { ...DEFAULT_CONFIG.power, ...power } as Config['power'];
+const deserializeConfig = (data: unknown): Config => {
+    const { selectedFields, ...defaults } = DEFAULT_CONFIG;
+    const stored = (data ?? {}) as Partial<SerializableConfig>;
+    const config = mergeWithDefaults(defaults, stored);
+
+    if ((config.power.type as string) === 'constant_tiring') {
+        config.power.type = PowerSourceType.durability;
+    }
+    if (config.bike.wheelRadiusM === LEGACY_WHEEL_DIAMETER_M) {
+        config.bike = { ...config.bike, wheelRadiusM: LEGACY_WHEEL_DIAMETER_M / 2 };
     }
 
-    if (data.enhance) {
-        data.enhance = {
-            ...data.enhance,
-            wPrimeBalance: {
-                ...DEFAULT_CONFIG.enhance.wPrimeBalance,
-                ...(data.enhance.wPrimeBalance ?? {}),
-            },
-            // Saved before the DEM source was a choice: keep the source it implicitly used.
-            demSource: data.enhance.demSource ?? DEFAULT_CONFIG.enhance.demSource,
-            curvature: { ...DEFAULT_CONFIG.enhance.curvature, ...(data.enhance.curvature ?? {}) },
-            racingLine: {
-                ...DEFAULT_CONFIG.enhance.racingLine,
-                ...(data.enhance.racingLine ?? {}),
-            },
-            elevationGain: {
-                ...DEFAULT_CONFIG.enhance.elevationGain,
-                ...(data.enhance.elevationGain ?? {}),
-            },
-            elevationSmoothWindowM:
-                data.enhance.elevationSmoothWindowM ??
-                DEFAULT_CONFIG.enhance.elevationSmoothWindowM,
-            // Saved before E7: both corrections take the engine's default.
-            elevationCorrections: {
-                ...DEFAULT_CONFIG.enhance.elevationCorrections,
-                ...(data.enhance.elevationCorrections ?? {}),
-            },
-        };
-    }
-
-    if (data.cyclist && data.cyclist.roadCondition === undefined) {
-        data.cyclist = { ...data.cyclist, roadCondition: 'dry' };
-    }
-
-    return data;
-};
-
-/**
- * Convert serializable format back to Config.
- */
-const deserializeConfig = (data: SerializableConfig): Config => {
-    const migrated = migrateConfig(data);
     return {
-        ...migrated,
-        selectedFields: new Set<PointFieldProp>(selectableFields(migrated.selectedFields)),
+        ...config,
+        selectedFields: new Set<PointFieldProp>(
+            Array.isArray(stored.selectedFields)
+                ? selectableFields(stored.selectedFields)
+                : selectedFields
+        ),
     };
 };
 
@@ -101,7 +65,7 @@ const deserializeConfig = (data: SerializableConfig): Config => {
  * `selectedFields` is now typed as `PointFieldProp`, the closed set generated from `PointField`,
  * and localStorage is the one place a name arrives from outside the type system — a config saved
  * before a field was renamed would otherwise reach `getField`, which throws on an unknown prop.
- * Same reason `migrateConfig` exists for `power.type`.
+ * Same reason `deserializeConfig` maps `power.type`.
  */
 const selectableFields = (stored: string[]): PointFieldProp[] => {
     const known = new Set<string>(fieldDefinitions().map(d => d.prop));
@@ -115,8 +79,7 @@ export const loadConfig = (): Config => {
     try {
         const saved = window.localStorage.getItem(STORAGE_KEY);
         if (saved) {
-            const parsed = JSON.parse(saved) as SerializableConfig;
-            return deserializeConfig(parsed);
+            return deserializeConfig(JSON.parse(saved));
         }
     } catch (error) {
         console.warn('Failed to load config from localStorage:', error);

@@ -9,6 +9,7 @@
         "dev": "vite",
         "build": "vite build",
         "preview": "vite preview",
+        "test": "node --experimental-strip-types --test test/*.test.mjs",
         "typecheck": "vue-tsc --noEmit",
         "lint": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts",
         "lint:fix": "eslint . --ext .vue,.js,.jsx,.cjs,.mjs,.ts,.tsx,.cts,.mts --fix"

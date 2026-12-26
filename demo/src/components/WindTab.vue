@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { WindDemo } from '~/types';
+import NumberField from './NumberField.vue';
 import SliderInput from './SliderInput.vue';
 
 const props = defineProps<{
@@ -64,9 +65,9 @@ const getWindDirectionLabel = (deg: number): string => {
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <UInputNumber
+                    <NumberField
                         :modelValue="modelValue.windDirection"
-                        @update:modelValue="updateField('windDirection', $event ?? 0)"
+                        @update:modelValue="updateField('windDirection', $event)"
                         :min="0"
                         :max="360"
                         :step="15"

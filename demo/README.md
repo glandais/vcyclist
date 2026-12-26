@@ -66,6 +66,7 @@ parser, same DEM-fix pipeline as the JVM CLI (see [`../README.md`](../README.md)
 - `src/composables/useMap.ts` — Leaflet wrapper + hover sync.
 - `src/composables/useElevation*.ts` — the elevation view's provider (a module-level singleton, so
   its DEM tile cache survives remounts), map, chart and state machine.
+- `src/utils/*.ts` — pure helpers, unit-tested by `test/*.test.mjs` (`npm test`, part of `:demo:check`).
 - `src/components/*.vue` — Nuxt UI v4 (tabs, sidebar, modals).
 
 `leaflet-relief` is the only third-party Leaflet plugin, used for the hillshade/slope overlay. It

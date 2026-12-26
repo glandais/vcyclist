@@ -24,6 +24,7 @@ declare module 'vue' {
     FieldsSidebar: typeof import('./src/components/FieldsSidebar.vue')['default']
     FileSection: typeof import('./src/components/FileSection.vue')['default']
     MapView: typeof import('./src/components/MapView.vue')['default']
+    NumberField: typeof import('./src/components/NumberField.vue')['default']
     PowerTab: typeof import('./src/components/PowerTab.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

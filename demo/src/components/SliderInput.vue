@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
+import NumberField from './NumberField.vue';
 
 const props = defineProps<{
     modelValue: number;
@@ -58,7 +59,7 @@ const formatOptions = computed<Intl.NumberFormatOptions>(() => ({
         <div class="flex items-center gap-3 mb-2">
             <USlider v-model="value" :min="min" :max="max" :step="step || 1" class="flex-1" />
             <div class="flex items-center gap-2 min-w-[150px] justify-end">
-                <UInputNumber
+                <NumberField
                     v-model="value"
                     :min="min"
                     :max="max"

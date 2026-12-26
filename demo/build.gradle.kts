@@ -62,6 +62,14 @@ val npmLint =
         args.set(listOf("run", "lint"))
     }
 
+val npmTest =
+    tasks.register<NpmTask>("npmTest") {
+        group = "verification"
+        description = "Run the demo's unit tests (node --test)."
+        dependsOn("npmInstall")
+        args.set(listOf("run", "test"))
+    }
+
 tasks.register("assemble") {
     group = "build"
     description = "Build the demo's static dist/ bundle."
@@ -70,8 +78,8 @@ tasks.register("assemble") {
 
 tasks.register("check") {
     group = "verification"
-    description = "Type-check + lint the demo (no UI tests yet)."
-    dependsOn(npmTypecheck, npmLint)
+    description = "Type-check, lint and unit-test the demo (no UI tests)."
+    dependsOn(npmTypecheck, npmLint, npmTest)
 }
 
 tasks.register<Delete>("clean") {

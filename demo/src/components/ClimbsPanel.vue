@@ -20,6 +20,15 @@ const emit = defineEmits<{
 
 const tuningOpen = ref(false);
 
+/** An emptied field is no value, not 0 (a max grade ratio of 0 rejects every climb): restore it. */
+const onTune = (key: keyof ClimbTuning, input: HTMLInputElement) => {
+    if (Number.isFinite(input.valueAsNumber)) {
+        emit('tune', key, input.valueAsNumber);
+    } else {
+        input.value = String(props.tuning[key]);
+    }
+};
+
 /**
  * The six knobs of `detectClimbsWithOptions`, in the engine's declaration order.
  *
@@ -185,13 +194,7 @@ const maxPartGrade = (climb: ClimbDto) =>
                             class="w-full rounded border border-gray-300 px-2 py-1"
                             :step="field.step"
                             :value="tuning[field.key]"
-                            @change="
-                                emit(
-                                    'tune',
-                                    field.key,
-                                    Number(($event.target as HTMLInputElement).value)
-                                )
-                            "
+                            @change="onTune(field.key, $event.target as HTMLInputElement)"
                         />
                     </label>
                 </div>
