@@ -123,8 +123,8 @@ object FitEncoder {
             totalElapsedTime = lap.totalElapsedTimeS
             totalTimerTime = lap.totalTimerTimeS
             totalDistance = lap.totalDistanceM
-            totalAscent = lap.totalAscentM.toUShort()
-            totalDescent = lap.totalDescentM.toUShort()
+            lap.totalAscentM.takeIf { it in UINT16_RANGE }?.let { totalAscent = it.toUShort() }
+            lap.totalDescentM.takeIf { it in UINT16_RANGE }?.let { totalDescent = it.toUShort() }
             if (lap.totalTimerTimeS > 0.0) {
                 avgSpeed = lap.totalDistanceM / lap.totalTimerTimeS
             }
@@ -145,10 +145,16 @@ object FitEncoder {
             distance = record.distanceM
             record.altitudeM?.let { altitude = it }
             record.speedMs?.let { speed = it }
-            record.powerW?.let { power = it.toUShort() }
-            record.heartRate?.let { heartRate = it.toUByte() }
-            record.cadence?.let { cadence = it.toUByte() }
-            record.temperatureC?.let { temperature = it.roundToInt().toByte() }
+            // Out of range is absent, not wrapped: 300 bpm used to read back as 44. The top value of
+            // each type is FIT's *invalid* sentinel, hence the bounds.
+            record.powerW?.takeIf { it in UINT16_RANGE }?.let { power = it.toUShort() }
+            record.heartRate?.takeIf { it in UINT8_RANGE }?.let { heartRate = it.toUByte() }
+            record.cadence?.takeIf { it in UINT8_RANGE }?.let { cadence = it.toUByte() }
+            record.temperatureC
+                ?.takeUnless { it.isNaN() }
+                ?.roundToInt()
+                ?.takeIf { it in SINT8_RANGE }
+                ?.let { temperature = it.toByte() }
         }
 
     private fun coursePointMesg(
@@ -210,6 +216,12 @@ object FitEncoder {
     private fun Double.secondsAsDuration(): Duration = (this * 1000.0).roundToLong().milliseconds
 
     private const val MAX_NAME_BYTES = 254
+
+    private val UINT8_RANGE = 0..0xFE
+
+    private val UINT16_RANGE = 0..0xFFFE
+
+    private val SINT8_RANGE = -128..126
 
     /** Arbitrary but stable placeholder identifiers. */
     private const val PRODUCT_ID: UShort = 12345u

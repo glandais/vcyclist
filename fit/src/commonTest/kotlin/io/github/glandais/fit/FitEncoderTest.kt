@@ -228,6 +228,40 @@ class FitEncoderTest {
         assertNull(points[1].name)
     }
 
+    private fun courseWith(record: (FitRecord) -> FitRecord): FitCourse {
+        val source = course()
+        return source.copy(segments = source.segments.map { s -> s.copy(records = s.records.map(record)) })
+    }
+
+    /** The wire integers used to wrap: 300 bpm read back as 44, 200 degrees as -56. */
+    @Test
+    fun `sensor values the wire cannot hold are omitted`() {
+        for ((hr, cad, power, temp) in listOf(
+            listOf(300, 260, 70_000, 200),
+            listOf(-1, -5, -50, -200),
+            listOf(255, 255, 65_535, 127),
+        )) {
+            val r =
+                decode(
+                    FitEncoder.encode(
+                        courseWith { it.copy(heartRate = hr, cadence = cad, powerW = power, temperatureC = temp.toDouble()) },
+                    ),
+                ).recordMesgs.first()
+            assertNull(r.heartRate, "heart rate $hr")
+            assertNull(r.cadence, "cadence $cad")
+            assertNull(r.power, "power $power")
+            assertNull(r.temperature, "temperature $temp")
+        }
+        val top =
+            decode(
+                FitEncoder.encode(courseWith { it.copy(heartRate = 254, cadence = 254, powerW = 65_534, temperatureC = 126.0) }),
+            ).recordMesgs.first()
+        assertEquals(254, top.heartRate!!.toInt())
+        assertEquals(254, top.cadence!!.toInt())
+        assertEquals(65_534, top.power!!.toInt())
+        assertEquals(126, top.temperature!!.toInt())
+    }
+
     @Test
     fun `a course name is cut to 254 UTF-8 bytes on a character boundary`() {
         val bike = "🚴"
