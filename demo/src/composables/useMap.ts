@@ -10,6 +10,7 @@ import {
     type Path,
     type RacingLineReportDto,
 } from '@glandais/vcyclist-engine';
+import { haversineMeters, nearestPointIndex } from '~/utils/geo';
 import { gradeColor } from './useClimbs';
 import type { IndexRange } from './useChart';
 import type { HoverInfo } from './useHoverSync';
@@ -31,7 +32,7 @@ export function useMap(
     const zoomLayer = shallowRef<L.Polyline | null>(null);
     const hoverMarker = shallowRef<L.CircleMarker | null>(null);
     const hoverPopup = shallowRef<L.Popup | null>(null);
-    let nearestPointCache: Array<{ lat: number; lon: number; index: number }> = [];
+    let nearestPointCache: Array<{ lat: number; lon: number }> = [];
 
     const createMap = () => {
         if (!mapContainer.value || mapInstance.value) {
@@ -132,7 +133,7 @@ export function useMap(
             const lat = pathLatitudeDeg(path, i);
             const lon = pathLongitudeDeg(path, i);
             coordinates.push([lat, lon]);
-            nearestPointCache.push({ lat, lon, index: i });
+            nearestPointCache.push({ lat, lon });
         }
 
         const polyline = L.polyline(coordinates, {
@@ -503,32 +504,21 @@ export function useMap(
             .openOn(mapInstance.value!);
     };
 
+    /**
+     * How close to the route the pointer must be, in **pixels**: a fixed distance on the ground
+     * would be unreachable on a whole ride and cover the screen once zoomed in.
+     */
+    const HOVER_RADIUS_PX = 30;
+
     const handleMapHover = (e: L.LeafletMouseEvent) => {
-        if (!currentPath.value || nearestPointCache.length === 0) {
+        const map = mapInstance.value;
+        if (!map || !currentPath.value || nearestPointCache.length === 0) {
             return;
         }
-
-        const mouseLatLng = e.latlng;
-        let nearestIndex = 0;
-        let minDistance = Infinity;
-
-        for (let i = 0; i < nearestPointCache.length; i++) {
-            const point = nearestPointCache[i];
-            const distance =
-                Math.pow(point.lat - mouseLatLng.lat, 2) + Math.pow(point.lon - mouseLatLng.lng, 2);
-
-            if (distance < minDistance) {
-                minDistance = distance;
-                nearestIndex = i;
-            }
-        }
-
-        const threshold = 0.001; // roughly 100m
-        if (minDistance < threshold) {
-            onHoverChange(nearestIndex);
-        } else {
-            onHoverChange(null);
-        }
+        const { lat, lng } = e.latlng;
+        const edge = map.containerPointToLatLng(e.containerPoint.add([HOVER_RADIUS_PX, 0]));
+        const radiusM = haversineMeters(lat, lng, edge.lat, edge.lng);
+        onHoverChange(nearestPointIndex(nearestPointCache, lat, lng, radiusM));
     };
 
     /**
