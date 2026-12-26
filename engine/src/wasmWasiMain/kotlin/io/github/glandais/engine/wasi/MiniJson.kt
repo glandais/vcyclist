@@ -61,11 +61,20 @@ internal fun parseJsonObject(text: String): JsonObj {
     return value
 }
 
+/**
+ * How many objects and arrays may be nested, the outer one included. The payloads of this ABI need
+ * two. The parser is recursive, and past some thousands of levels it exhausts the Wasm stack: that
+ * is a trap no `catch` sees, and it takes every handle of the instance with it.
+ */
+internal const val MAX_JSON_DEPTH = 64
+
 private class MiniJsonParser(
     private val text: String,
 ) {
     var offset = 0
         private set
+
+    private var depth = 0
 
     fun atEnd(): Boolean = offset >= text.length
 
@@ -77,17 +86,24 @@ private class MiniJsonParser(
         skipWhitespace()
         require(!atEnd()) { "unexpected end of JSON input" }
         return when (val c = text[offset]) {
-            '{' -> parseObject()
-            '[' -> parseArray()
+            '{' -> nested { parseObject() }
+            '[' -> nested { parseArray() }
             '"' -> JsonStr(parseString())
             't' -> literal("true", JsonBool(true))
             'f' -> literal("false", JsonBool(false))
             'n' -> literal("null", JsonNull)
             else -> {
-                require(c == '-' || c.isDigit()) { "unexpected character '$c' at offset $offset" }
+                require(c == '-' || c.isAsciiDigit()) { "unexpected character '$c' at offset $offset" }
                 parseNumber()
             }
         }
+    }
+
+    /** Never unwound on failure: a parser that threw is not used again. */
+    private inline fun nested(parse: () -> JsonValue): JsonValue {
+        require(depth < MAX_JSON_DEPTH) { "JSON nested deeper than $MAX_JSON_DEPTH levels at offset $offset" }
+        depth++
+        return parse().also { depth-- }
     }
 
     private fun literal(
@@ -160,7 +176,12 @@ private class MiniJsonParser(
                         't' -> sb.append('\t')
                         'u' -> {
                             require(offset + 4 <= text.length) { "truncated \\u escape at offset $offset" }
-                            sb.append(text.substring(offset, offset + 4).toInt(16).toChar())
+                            val hex = text.substring(offset, offset + 4)
+                            // toInt(16) alone would take a sign: "+123".
+                            require(hex.all { it.isAsciiDigit() || it in 'a'..'f' || it in 'A'..'F' }) {
+                                "invalid \\u escape '$hex' at offset $offset"
+                            }
+                            sb.append(hex.toInt(16).toChar())
                             offset += 4
                         }
                         else -> throw IllegalArgumentException("invalid escape '\\$esc' at offset ${offset - 1}")
@@ -170,14 +191,40 @@ private class MiniJsonParser(
         }
     }
 
+    /**
+     * RFC 8259's grammar, not `toDouble`'s, which also takes `01` and `1.`. A number too large for a
+     * `Double` is refused too: `1e999` would reach the physics as `Infinity`, which JSON cannot spell.
+     */
     private fun parseNumber(): JsonNum {
         val start = offset
         if (peek() == '-') offset++
-        while (!atEnd() && (text[offset].isDigit() || text[offset] in ".eE+-")) offset++
+        val leadingZero = peek() == '0'
+        val integerDigits = skipDigits()
+        var valid = integerDigits == 1 || (integerDigits > 1 && !leadingZero)
+        if (peek() == '.') {
+            offset++
+            valid = skipDigits() > 0 && valid
+        }
+        if (peek() == 'e' || peek() == 'E') {
+            offset++
+            if (peek() == '+' || peek() == '-') offset++
+            valid = skipDigits() > 0 && valid
+        }
         val raw = text.substring(start, offset)
-        val value = raw.toDoubleOrNull() ?: throw IllegalArgumentException("invalid number '$raw' at offset $start")
+        require(valid) { "invalid number '$raw' at offset $start" }
+        val value = raw.toDouble()
+        require(value.isFinite()) { "number '$raw' is out of range at offset $start" }
         return JsonNum(value)
     }
+
+    /** Skips ASCII digits and returns how many there were. */
+    private fun skipDigits(): Int {
+        val start = offset
+        while (!atEnd() && text[offset].isAsciiDigit()) offset++
+        return offset - start
+    }
+
+    private fun Char.isAsciiDigit(): Boolean = this in '0'..'9'
 
     private fun peek(): Char? = if (atEnd()) null else text[offset]
 

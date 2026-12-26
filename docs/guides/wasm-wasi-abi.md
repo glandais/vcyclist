@@ -348,7 +348,9 @@ its terms of use are the host's to respect.
 
 ## 9. JSON schemas
 
-One object per call, UTF-8, pulled through `read_input`. Two rules hold everywhere:
+One object per call, UTF-8, pulled through `read_input`. It must be valid JSON — `01`, `1.` and a
+number too large for an `f64` (`1e999`) are refused — and nest at most 64 levels; anything else is
+`-3`. Two rules hold everywhere:
 
 - **An absent field means the engine's default.** The defaults are read from the engine itself,
   never restated, so they cannot drift from what the JVM and JS builds do.

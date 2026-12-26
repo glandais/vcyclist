@@ -91,7 +91,7 @@ class MiniJsonTest {
     fun `a unicode escape takes four hex digits and nothing else`() {
         val escape = "\\" + "u"
         assertEquals("A", parseJsonObject("""{"s":"${escape}0041"}""").string("s", ""))
-        assertFailsWith<IllegalArgumentException> { parseJsonObject("""{"s":"${escape}+123"}""") }
+        assertFailsWith<IllegalArgumentException> { parseJsonObject("""{"s":"$escape+123"}""") }
     }
 
     @Test
