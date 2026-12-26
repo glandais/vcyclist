@@ -42,11 +42,12 @@ fun interface TileFetcher {
  *
  * @param userAgent sent on every request. Must identify the application.
  * @param timeout for the whole exchange, body included; a slow tile should not stall a whole render.
+ * @param httpClient follows redirects by default, except from HTTPS to HTTP.
  */
 class HttpTileFetcher(
     private val userAgent: String = DEFAULT_USER_AGENT,
     private val timeout: Duration = Duration.ofSeconds(15),
-    private val httpClient: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(),
+    private val httpClient: HttpClient = defaultHttpClient(),
 ) : TileFetcher {
     init {
         require(userAgent.isNotBlank()) { "A tile server requires an identifying User-Agent" }
@@ -89,3 +90,11 @@ class HttpTileFetcher(
         const val DEFAULT_USER_AGENT: String = "vcyclist (https://github.com/glandais/vcyclist)"
     }
 }
+
+/** The client of both `HttpTileFetcher(…)` and its Java factory. The JDK's own default follows no redirect. */
+internal fun defaultHttpClient(): HttpClient =
+    HttpClient
+        .newBuilder()
+        .connectTimeout(Duration.ofSeconds(10))
+        .followRedirects(HttpClient.Redirect.NORMAL)
+        .build()

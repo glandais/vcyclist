@@ -27,7 +27,7 @@ fun mapSpace(tileSize: Int = MapSpace.DEFAULT_TILE_SIZE): MapSpace = MapSpace(ti
 fun httpTileFetcher(
     userAgent: String = HttpTileFetcher.DEFAULT_USER_AGENT,
     timeout: Duration = Duration.ofSeconds(15),
-    httpClient: HttpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build(),
+    httpClient: HttpClient = defaultHttpClient(),
 ): HttpTileFetcher = HttpTileFetcher(userAgent, timeout, httpClient)
 
 @JvmOverloads

@@ -64,6 +64,11 @@ class HttpTileFetcherTest {
             exchange.sendResponseHeaders(200, -1)
             exchange.responseBody.close()
         }
+        server.createContext("/moved") { exchange ->
+            exchange.responseHeaders.add("Location", "/ok")
+            exchange.sendResponseHeaders(301, -1)
+            exchange.close()
+        }
         server.createContext("/stalled") { exchange ->
             exchange.sendResponseHeaders(200, 1000)
             exchange.responseBody.write(ByteArray(10))
@@ -123,6 +128,13 @@ class HttpTileFetcherTest {
     fun `an unreachable host yields no tile instead of throwing`() {
         // A render must survive a dead tile source.
         assertNull(HttpTileFetcher().fetch("http://127.0.0.1:1/nope/0/0/0.png"))
+    }
+
+    /** Audit AB50: with the JDK's default the 301 itself was the answer, and the map grey. */
+    @Test
+    fun `a redirected tile is followed`() {
+        assertNotNull(HttpTileFetcher().fetch(url("/moved")))
+        assertNotNull(httpTileFetcher().fetch(url("/moved")), "the Java factory restates the default client")
     }
 
     /** Audit AB11: the JDK's request timeout stops counting once the headers are in. */
