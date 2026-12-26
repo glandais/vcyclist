@@ -6,7 +6,7 @@ import io.github.glandais.engine.physics.AeroProviderConstant
 import io.github.glandais.engine.physics.CyclistPowerProvider
 import io.github.glandais.engine.physics.PowerProviderConstant
 import io.github.glandais.engine.physics.RhoProvider
-import io.github.glandais.engine.physics.RhoProviderDefault
+import io.github.glandais.engine.physics.RhoProviderEstimate
 import io.github.glandais.engine.physics.WindProvider
 import io.github.glandais.engine.physics.WindProviderNone
 
@@ -17,10 +17,14 @@ import io.github.glandais.engine.physics.WindProviderNone
  * **Design** : aggregates [Course] rather than inherits from it — Kotlin `data class` does
  * not allow cross-`data class` inheritance. Delegate properties expose [path], [cyclist],
  * and [bike] directly for ergonomic access.
+ *
+ * The defaults are the ones every door rides with, air density included: [RhoProviderEstimate] reads
+ * the altitude and temperature of each point. Pass
+ * [RhoProviderDefault][io.github.glandais.engine.physics.RhoProviderDefault] for a constant 1.225.
  */
 data class CoursePhysics(
     val course: Course,
-    val rhoProvider: RhoProvider = RhoProviderDefault,
+    val rhoProvider: RhoProvider = RhoProviderEstimate,
     val aeroProvider: AeroProvider = AeroProviderConstant,
     val windProvider: WindProvider = WindProviderNone,
     val cyclistPowerProvider: CyclistPowerProvider = DEFAULT_CYCLIST_POWER_PROVIDER,

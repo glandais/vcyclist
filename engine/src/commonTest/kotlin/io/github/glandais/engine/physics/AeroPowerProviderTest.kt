@@ -25,7 +25,7 @@ class AeroPowerProviderTest {
         path.setSpeed(0, speed)
         path.setBearing(0, bearing)
         val course = Course(path)
-        val cp = CoursePhysics(course = course, windProvider = WindProviderConstant(wind))
+        val cp = CoursePhysics(course, rhoProvider = RhoProviderDefault, windProvider = WindProviderConstant(wind))
         return cp to path
     }
 

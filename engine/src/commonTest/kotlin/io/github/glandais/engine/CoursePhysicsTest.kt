@@ -22,7 +22,8 @@ class CoursePhysicsTest {
     @Test
     fun defaults_use_default_providers() {
         val cp = CoursePhysics(course = Course(anyPath()))
-        assertSame(RhoProviderDefault, cp.rhoProvider)
+        // The provider every door uses: a course built by hand must ride in the same air.
+        assertSame(RhoProviderEstimate, cp.rhoProvider)
         assertSame(AeroProviderConstant, cp.aeroProvider)
         assertSame(WindProviderNone, cp.windProvider)
     }
@@ -56,10 +57,10 @@ class CoursePhysicsTest {
         val cp =
             CoursePhysics(
                 course = Course(anyPath()),
-                rhoProvider = RhoProviderEstimate,
+                rhoProvider = RhoProviderDefault,
                 windProvider = WindProviderConstant(Wind(3.0, 1.0)),
             )
-        assertSame(RhoProviderEstimate, cp.rhoProvider)
+        assertSame(RhoProviderDefault, cp.rhoProvider)
         assertSame(AeroProviderConstant, cp.aeroProvider) // default kept
         assertEquals(WindProviderConstant::class, cp.windProvider::class)
     }
