@@ -63,6 +63,8 @@ import kotlin.time.Instant
     name = "enhance",
     description = ["Run the physics pipeline over GPX files and write the results."],
     mixinStandardHelpOptions = true,
+    exitCodeOnInvalidInput = ExitCodes.USAGE,
+    exitCodeOnExecutionException = ExitCodes.RUNTIME,
     exitCodeListHeading = "%nExit codes:%n",
     exitCodeList = [
         "0:success",
@@ -379,9 +381,23 @@ class EnhanceCommand : Callable<Int> {
                 }
             }
 
-        // Resolved up front even without --fix-elevation: a misspelled source is a usage error,
-        // not something to discover on the day the flag is added.
-        runCatching { demSource() }.onFailure { e ->
+        // Everything the engine can refuse in the options is built here, before any file is read: a
+        // bad value is a usage error (64), not a failure of the first file that meets it (70).
+        val options: EnhanceOptions
+        val elevationProvider: ElevationProvider?
+        try {
+            // Resolved even without --fix-elevation: a misspelled source should not wait for the day
+            // the flag is added.
+            demSource()
+            cyclist.toCyclist()
+            cyclist.toPowerSpec()
+            bike.toBike()
+            wind.toWindProvider()
+            options = pipelineOptions()
+            // One provider for the whole batch, so its tile cache is shared across files — and none
+            // at all otherwise: it is an HTTP client a run without --fix-elevation has no use for.
+            elevationProvider = if (options.fixElevation) elevationProviderFactory() else null
+        } catch (e: IllegalArgumentException) {
             spec.commandLine().err.println(e.message)
             return ExitCodes.USAGE
         }
@@ -397,11 +413,6 @@ class EnhanceCommand : Callable<Int> {
             skipped.forEach { spec.commandLine().err.println("  skipped: $it") }
             return ExitCodes.NO_INPUT
         }
-
-        val options = pipelineOptions()
-        // One provider for the whole batch, so its tile cache is shared across files — and none
-        // at all otherwise: it is an HTTP client a run without --fix-elevation has no use for.
-        val elevationProvider = if (options.fixElevation) elevationProviderFactory() else null
 
         val failures = mutableListOf<String>()
         for (input in inputs) {

@@ -31,6 +31,8 @@ import kotlin.time.Instant
     name = "export",
     description = ["Produce maps and data exports from GPX files."],
     mixinStandardHelpOptions = true,
+    exitCodeOnInvalidInput = ExitCodes.USAGE,
+    exitCodeOnExecutionException = ExitCodes.RUNTIME,
     exitCodeListHeading = "%nExit codes:%n",
     exitCodeList = [
         "0:success",

@@ -14,6 +14,8 @@ import java.util.Properties
 @CommandLine.Command(
     name = "vcyclist",
     mixinStandardHelpOptions = true,
+    exitCodeOnInvalidInput = ExitCodes.USAGE,
+    exitCodeOnExecutionException = ExitCodes.RUNTIME,
     versionProvider = BuildVersionProvider::class,
     description = ["Turn GPS traces into physics-aware virtualized rides."],
     subcommands = [EnhanceCommand::class, ExportCommand::class, CommandLine.HelpCommand::class],

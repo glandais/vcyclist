@@ -70,6 +70,39 @@ class CliContractTest {
         return Run(code, out.toString(), err.toString())
     }
 
+    // ---- AB31: exit codes ----------------------------------------------------
+
+    @Test
+    fun `every bad argument exits 64 without a stack trace`() {
+        val input = gpx("ride.gpx").path
+        val bad =
+            listOf(
+                listOf("bogus"),
+                listOf("--bogus"),
+                listOf("enhance", input, "--bogus"),
+                listOf("export", input, "--bogus"),
+                listOf("export", input, "--csv", "x", "--max-size", "abc"),
+                listOf("enhance", input, "--cyclist-weight", "abc"),
+                listOf("enhance", input, "--cyclist-model", "from_data"),
+                listOf("enhance", input, "--corridor", "nope"),
+                listOf("enhance", input, "--elevation-gain-preset", "nope"),
+                listOf("enhance", input, "--tunnel-scope", "nope"),
+                listOf("enhance", input, "--elevation-smooth-window", "-1"),
+                listOf("enhance", input, "--fix-elevation", "--dem-zoom", "99"),
+            )
+        val wrong =
+            bad.mapNotNull { args ->
+                val result = run(*args.toTypedArray())
+                val traced = "\tat " in result.err
+                if (result.code == ExitCodes.USAGE && !traced && result.err.isNotBlank()) {
+                    null
+                } else {
+                    "${args.filter { it != input }} exited ${result.code}, stack trace: $traced"
+                }
+            }
+        assertEquals(emptyList(), wrong)
+    }
+
     // ---- AB66: help ----------------------------------------------------------
 
     @Test
