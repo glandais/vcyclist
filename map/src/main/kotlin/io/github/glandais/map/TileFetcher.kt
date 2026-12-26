@@ -5,6 +5,9 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import java.util.concurrent.ExecutionException
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 /**
  * Fetches a single map tile.
@@ -38,7 +41,7 @@ fun interface TileFetcher {
  * caller's decision, and so is complying with its terms.
  *
  * @param userAgent sent on every request. Must identify the application.
- * @param timeout per-request timeout; a slow tile should not stall a whole render.
+ * @param timeout for the whole exchange, body included; a slow tile should not stall a whole render.
  */
 class HttpTileFetcher(
     private val userAgent: String = DEFAULT_USER_AGENT,
@@ -49,26 +52,34 @@ class HttpTileFetcher(
         require(userAgent.isNotBlank()) { "A tile server requires an identifying User-Agent" }
     }
 
-    override fun fetch(url: String): ByteArray? =
-        try {
-            val request =
-                HttpRequest
-                    .newBuilder(URI.create(url))
-                    .setHeader("User-Agent", userAgent)
-                    .timeout(timeout)
-                    .GET()
-                    .build()
-            val response = httpClient.send(request, HttpResponse.BodyHandlers.ofByteArray())
+    override fun fetch(url: String): ByteArray? {
+        val request =
+            HttpRequest
+                .newBuilder(URI.create(url))
+                .setHeader("User-Agent", userAgent)
+                .timeout(timeout)
+                .GET()
+                .build()
+        // Not `send`: the request's own timeout stops counting once the headers are in, and a body
+        // that stalls would then hold the render for ever.
+        val exchange = httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray())
+        return try {
+            val response = exchange.get(timeout.toMillis(), TimeUnit.MILLISECONDS)
             // The status is checked before the body is used: streaming it straight to the cache
             // file would cache a 404 or a rate-limit page AS the tile, and render it as garbage.
             // An error response is simply no tile.
             if (response.statusCode() in 200..299) response.body().takeIf { it.isNotEmpty() } else null
-        } catch (e: java.io.IOException) {
+        } catch (e: TimeoutException) {
+            exchange.cancel(true)
             null
+        } catch (e: ExecutionException) {
+            if (e.cause is java.io.IOException) null else throw e.cause ?: e
         } catch (e: InterruptedException) {
+            exchange.cancel(true)
             Thread.currentThread().interrupt()
             null
         }
+    }
 
     companion object {
         /**

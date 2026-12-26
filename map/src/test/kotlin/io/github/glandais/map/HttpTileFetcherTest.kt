@@ -4,6 +4,12 @@ import com.sun.net.httpserver.HttpServer
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.net.InetSocketAddress
+import java.time.Duration
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -27,6 +33,9 @@ class HttpTileFetcherTest {
     private lateinit var server: HttpServer
     private val receivedUserAgents = mutableListOf<String?>()
     private var port: Int = 0
+
+    /** Holds the `/stalled` body back until the test is over. */
+    private val release = CountDownLatch(1)
 
     private fun pngBytes(): ByteArray {
         val out = ByteArrayOutputStream()
@@ -55,12 +64,22 @@ class HttpTileFetcherTest {
             exchange.sendResponseHeaders(200, -1)
             exchange.responseBody.close()
         }
+        server.createContext("/stalled") { exchange ->
+            exchange.sendResponseHeaders(200, 1000)
+            exchange.responseBody.write(ByteArray(10))
+            exchange.responseBody.flush()
+            release.await()
+            exchange.close()
+        }
+        server.executor = Executors.newCachedThreadPool()
         server.start()
     }
 
     @AfterTest
     fun stopServer() {
+        release.countDown()
         server.stop(0)
+        (server.executor as ExecutorService).shutdownNow()
     }
 
     private fun url(path: String) = "http://127.0.0.1:$port$path"
@@ -104,5 +123,13 @@ class HttpTileFetcherTest {
     fun `an unreachable host yields no tile instead of throwing`() {
         // A render must survive a dead tile source.
         assertNull(HttpTileFetcher().fetch("http://127.0.0.1:1/nope/0/0/0.png"))
+    }
+
+    /** Audit AB11: the JDK's request timeout stops counting once the headers are in. */
+    @Test
+    fun `a body that stalls yields no tile once the timeout is over`() {
+        val fetcher = HttpTileFetcher(timeout = Duration.ofMillis(500))
+        val tile = CompletableFuture.supplyAsync { listOf(fetcher.fetch(url("/stalled"))) }
+        assertNull(tile.get(10, TimeUnit.SECONDS).single())
     }
 }

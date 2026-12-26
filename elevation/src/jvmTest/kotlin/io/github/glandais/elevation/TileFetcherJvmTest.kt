@@ -2,21 +2,32 @@ package io.github.glandais.elevation
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.net.InetSocketAddress
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import javax.imageio.ImageIO
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class TileFetcherJvmTest {
     private lateinit var server: HttpServer
     private var port: Int = 0
+
+    /** Holds the `/stalled` body back until the test is over. */
+    private val release = CountDownLatch(1)
 
     @BeforeTest
     fun startServer() {
@@ -37,13 +48,23 @@ class TileFetcherJvmTest {
                     ex.sendResponseHeaders(200, bogus.size.toLong())
                     ex.responseBody.use { it.write(bogus) }
                 }
+                srv.executor = Executors.newCachedThreadPool()
+                srv.createContext("/stalled") { ex ->
+                    ex.sendResponseHeaders(200, 1000)
+                    ex.responseBody.write(ByteArray(10))
+                    ex.responseBody.flush()
+                    release.await()
+                    ex.close()
+                }
                 srv.start()
             }
     }
 
     @AfterTest
     fun stopServer() {
+        release.countDown()
         server.stop(0)
+        (server.executor as ExecutorService).shutdownNow()
     }
 
     private fun sendImage(
@@ -126,4 +147,20 @@ class TileFetcherJvmTest {
                 }
             assertTrue(ex.message!!.startsWith("No ImageIO decoder for tile at "), "message=${ex.message}")
         }
+
+    /** Audit AB11: a body that stalls after its headers used to hold its caller for ever. */
+    @Test
+    fun `cancelling a fetch whose body stalls returns at once`() {
+        val url = "http://127.0.0.1:$port/stalled"
+        val waited = CompletableFuture.supplyAsync { listOf(runBlocking { withTimeoutOrNull(300) { fetchTileBytes(url) } }) }
+        assertNull(waited.get(10, TimeUnit.SECONDS).single())
+    }
+
+    @Test
+    fun `a body that stalls is given up at the deadline`() {
+        val url = "http://127.0.0.1:$port/stalled"
+        val failure = CompletableFuture.supplyAsync { runCatching { runBlocking { httpGetBytes(url, deadlineMs = 300) } } }
+        val e = failure.get(10, TimeUnit.SECONDS).exceptionOrNull()
+        assertTrue(e is IllegalStateException && "timed out" in e.message!!, "$e")
+    }
 }

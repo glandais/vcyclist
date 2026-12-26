@@ -1,7 +1,9 @@
 package io.github.glandais.elevation
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.future.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayInputStream
 import java.net.URI
 import java.net.http.HttpClient
@@ -31,16 +33,27 @@ actual suspend fun fetchAndDecodeTile(url: String): RawTile =
         decodeBytes(httpGetBytes(url), url)
     }
 
-private fun httpGetBytes(url: String): ByteArray {
+/**
+ * The whole exchange, body included, may take this long. The JDK's own request timeout stops
+ * counting once the headers are in, so a body that stalls would otherwise be waited for for ever.
+ */
+private const val TILE_DEADLINE_MS = 60_000L
+
+/** Suspends rather than blocks, so that cancelling the caller aborts the exchange. */
+internal suspend fun httpGetBytes(
+    url: String,
+    deadlineMs: Long = TILE_DEADLINE_MS,
+): ByteArray {
+    val request =
+        HttpRequest
+            .newBuilder(URI.create(url))
+            .timeout(Duration.ofSeconds(30))
+            .GET()
+            .build()
     val response =
-        httpClient.send(
-            HttpRequest
-                .newBuilder(URI.create(url))
-                .timeout(Duration.ofSeconds(30))
-                .GET()
-                .build(),
-            HttpResponse.BodyHandlers.ofByteArray(),
-        )
+        withTimeoutOrNull(deadlineMs) {
+            httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofByteArray()).await()
+        } ?: error("Tile fetch timed out for $url: no complete answer within $deadlineMs ms")
     if (response.statusCode() !in 200..299) {
         val retryAfter =
             response
