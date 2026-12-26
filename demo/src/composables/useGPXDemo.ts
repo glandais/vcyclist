@@ -304,8 +304,11 @@ export function useGPXDemo(config: Ref<Config>): UseGPXDemoReturn {
             // The sampling still differs from what the stage saw: the pipeline densifies to ~2 m
             // before the trajectory stage, so the corridor drawn here is computed on the recorded
             // spacing. Same road and same options, slightly coarser outline.
-            racingLineReport.value = config.value.enhance.racingLine.enabled
-                ? analyzeRacingLine(originalPath.value, buildEnhanceOptionsDto())
+            //
+            // `options`, not the config: the panel stays editable while the run is in flight, and
+            // the overlay must describe the ride that was computed.
+            racingLineReport.value = options.racingLineEnabled
+                ? analyzeRacingLine(source, options)
                 : null;
             console.log('Path enhancement completed:', {
                 points: pathSize(enhanced),
