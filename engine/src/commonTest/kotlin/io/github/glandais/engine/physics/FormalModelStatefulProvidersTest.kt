@@ -5,6 +5,7 @@ import io.github.glandais.engine.CoursePhysics
 import io.github.glandais.engine.Cyclist
 import io.github.glandais.engine.path.Path
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -135,5 +136,23 @@ class FormalModelStatefulProvidersTest {
             base.wPrimeBalanceJ > afterClimb,
             "10 min under CP must refill the reserve: $afterClimb J -> ${base.wPrimeBalanceJ} J",
         )
+    }
+
+    /** The dose must be the work ridden, which under pacing is not the work [PowerProviderDurability] asked for. */
+    @Test
+    fun `durability books the paced power, not its own answer`() {
+        val path = ridePath(1201) { i -> if (i < 600) 0.08 else -0.08 }
+        // The target is below CP: only the climb, pushed up by pacing, is ridden above it.
+        val base = PowerProviderDurability(powerW = 240.0, criticalPowerW = cp)
+        val pacing = PowerProviderTerrainPacing(base)
+        val course = physics(path, pacing)
+        var riddenAboveCpJ = 0.0
+        for (i in 0 until path.size) {
+            val delivered = pacing.powerAt(course, path, i)
+            // Each point opens a 1 s interval, booked when the next one is asked for.
+            if (i < path.size - 1) riddenAboveCpJ += maxOf(0.0, delivered - cp)
+        }
+        assertTrue(riddenAboveCpJ > 1_000.0, "precondition: the climb is ridden above CP, got $riddenAboveCpJ J")
+        assertEquals(riddenAboveCpJ, base.supraCriticalWorkJ, 1e-6)
     }
 }

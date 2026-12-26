@@ -37,9 +37,7 @@ import io.github.glandais.engine.path.Path
  *
  * The power that survives the cut-off is reported back to the provider chain through
  * [CyclistPowerProvider.onDelivered], so [PowerProviderCriticalPower] books a coasted corner as
- * recovery. One accounting nit remains: [PowerProviderDurability] ignores that report and
- * accumulates its dose from the value it returned, so it slightly over-counts work in corners.
- * Corners are a small fraction of ride time.
+ * recovery and [PowerProviderDurability] books no work for it.
  */
 object MuscularPowerProvider : PowerProvider {
     override fun powerAt(

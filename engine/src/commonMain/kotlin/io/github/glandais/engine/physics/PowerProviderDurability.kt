@@ -21,7 +21,10 @@ import kotlin.random.Random
  * comparable or larger volumes below it**. The dose is intensity-weighted — and *not* simply
  * kJ-weighted either, which is the other intuitive-but-wrong version.
  *
- * So this provider integrates `∫ max(0, P − CP) dt`, divides by mass, and fades from that.
+ * So this provider integrates `∫ max(0, P − CP) dt`, divides by mass, and fades from that. `P` is
+ * the power that reached the cranks, reported through [CyclistPowerProvider.onDelivered]: a climb
+ * pushed above the target by [PowerProviderTerrainPacing] costs more, a corner coasted with the
+ * pedals up costs nothing.
  *
  * ## How much fade, and why the default is conservative
  *
@@ -102,7 +105,7 @@ class PowerProviderDurability(
             val elapsedS = path.elapsed(pointIndex)
             val dtS = elapsedS - lastElapsedS
             if (dtS > 0.0 && dtS.isFinite()) {
-                // The interval that just closed was ridden at the previous call's power.
+                // The interval that just closed was ridden at the power reported for its first point.
                 supraCriticalWorkJ += max(0.0, lastPowerW - criticalPowerW) * dtS
             }
             if (elapsedS.isFinite()) lastElapsedS = elapsedS
@@ -110,8 +113,20 @@ class PowerProviderDurability(
         }
 
         val faded = powerW * (1.0 - decline)
+        // Provisional: overwritten by [onDelivered] when a decorator or the pedal cut changes it.
         lastPowerW = faded
         return faded
+    }
+
+    /**
+     * Books the interval that opens at [pointIndex] at the power actually ridden, rather than at
+     * this provider's own answer. Ignored for any point other than the one just asked about.
+     */
+    override fun onDelivered(
+        pointIndex: Int,
+        powerW: Double,
+    ) {
+        if (pointIndex == lastIndex && powerW.isFinite()) lastPowerW = powerW
     }
 
     /** Forget the accumulated dose — call before reusing the instance on another course. */

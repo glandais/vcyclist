@@ -195,4 +195,19 @@ class PowerProviderDurabilityTest {
             // …but only slightly: the fade is a slow burn, not a cliff.
             assertTrue((fading - constant) / constant < 0.05, "fade is implausibly aggressive")
         }
+
+    @Test
+    fun `a coasted corner is not booked as work`() {
+        val provider = PowerProviderDurability(powerW = 300.0, criticalPowerW = cp)
+        val path = clockPath(101, 1.0)
+        val physics = course(path, provider)
+        for (i in 0 until path.size) {
+            provider.powerAt(physics, path, i)
+            provider.onDelivered(i, 0.0)
+            // A stale or non-finite report changes nothing.
+            provider.onDelivered(i - 1, 900.0)
+            provider.onDelivered(i, Double.NaN)
+        }
+        assertEquals(0.0, provider.supraCriticalWorkJ, 0.0)
+    }
 }

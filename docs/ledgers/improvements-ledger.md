@@ -278,9 +278,8 @@ It **fails open** when `radius` is absent (zero, negative, non-finite — which 
 
 The provider is still called when the pedals are up, so `pCyclistProvidedOptimalPower` keeps showing
 the rider's *intent* while `pCyclistProvidedMuscular` goes to zero — the difference between the two
-slots is the cut-off. One accounting nit recorded in the KDoc: `PowerProviderDurability` accumulates
-its dose from what it returned, not from what survives the cut-off, so it slightly over-counts work
-in corners.
+slots is the cut-off. `PowerProviderDurability` books its dose from what survives the cut-off
+(since AB44 of the audit ledger; it used to book its own answer).
 
 **The caveat above proved right, and the consequence was the opposite of alarming.** The cut-off
 fires in every grip-limited corner (as predicted — at `speedMax` the lean *is* `maxLeanAngleDeg`),
@@ -782,8 +781,8 @@ model-checking `CriticalPowerChain.tla`; pinned by `FormalModelStatefulProviders
 Fixed with `CyclistPowerProvider.onDelivered`: each decorator reports what it turned its delegate's
 answer into, and `MuscularPowerProvider` reports what reaches the cranks after the pedal-strike cut.
 The reserve is now booked against the power actually ridden, so a paced descent below CP or a
-coasted corner refills it. `PowerProviderDurability` still ignores the report (the corner nit under
-R10).
+coasted corner refills it. `PowerProviderDurability` ignored the report until AB44 of the audit
+ledger; under terrain pacing it now books the work actually ridden above CP.
 
 Effect on the CLI's default `critical-power` chain (no pacing, so the only sub-CP riding is the
 pedal-strike cut), `--no-fix-elevation`, measured before/after on the same build: `stelvio.gpx`
