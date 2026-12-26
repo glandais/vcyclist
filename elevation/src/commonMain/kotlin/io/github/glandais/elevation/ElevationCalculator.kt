@@ -1,5 +1,7 @@
 package io.github.glandais.elevation
 
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlin.math.floor
 
 /**
@@ -75,6 +77,8 @@ class ElevationCalculator(
                 elevationFromPixel(pixel, touched)
             }
         } catch (t: Throwable) {
+            // The caller's own cancellation is not a failed read: it leaves as it came.
+            currentCoroutineContext().ensureActive()
             throw IllegalStateException("Failed to get elevation: ${t.message}", t)
         }
 

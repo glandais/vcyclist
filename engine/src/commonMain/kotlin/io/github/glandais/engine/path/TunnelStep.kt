@@ -107,8 +107,8 @@ internal object TunnelStep {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // ElevationCalculator wraps a cancellation in an IllegalStateException too (see
-                // BridgeDeckStep): ask the job itself before reporting a failed fetch.
+                // A cancelled job can surface as something else (see BridgeDeckStep): ask the job
+                // itself before reporting a failed fetch.
                 currentCoroutineContext().ensureActive()
                 return TunnelResult(path, TunnelStatus.FETCH_FAILED, emptyList())
             }

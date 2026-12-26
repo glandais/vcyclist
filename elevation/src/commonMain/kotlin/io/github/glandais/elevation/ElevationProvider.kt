@@ -16,7 +16,7 @@ package io.github.glandais.elevation
  * error after the pacer's retries, a network failure, a body that does not decode — instead of
  * failing: such a tile is answered as no data for a minute, then asked again, and recorded in the
  * caller's [TileFailureLog] when there is one. Without a fallback the error propagates, as it
- * always did. A cancellation always propagates.
+ * always did. A cancellation always propagates, and as one.
  */
 class ElevationProvider private constructor(
     val config: ElevationProviderConfig,

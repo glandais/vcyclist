@@ -156,8 +156,8 @@ internal object BridgeDeckStep {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // ElevationCalculator wraps whatever a fetcher throws, a cancellation included, in an
-                // IllegalStateException: ask the job itself, or a cancelled ride would run on to the end.
+                // A cancelled job can surface as something else (a fetcher wrapping it): ask the job
+                // itself, or a cancelled ride would run on to the end.
                 currentCoroutineContext().ensureActive()
                 return BridgeDeckResult(path, BridgeDeckStatus.FETCH_FAILED, null, emptyList())
             }

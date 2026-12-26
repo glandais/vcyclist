@@ -1,11 +1,14 @@
 package io.github.glandais.elevation
 
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** A provider with a fallback reads from it the points of a tile it cannot fetch. */
@@ -94,8 +97,8 @@ class TileFailureTest {
     fun a_cancellation_is_never_taken_for_a_dead_tile() =
         runTest {
             val primary = ElevationProvider(small) { throw CancellationException("cancelled") }.withFallback(fallback)
-            // ElevationCalculator wraps whatever reaches it (see BridgeDeckStep); the point is that
-            // the read fails instead of quietly answering the fallback's 100 m.
+            // This job is not cancelled, so ElevationCalculator wraps the fetcher's exception like any
+            // other; the point is that the read fails instead of quietly answering the fallback's 100 m.
             val e = assertFailsWith<IllegalStateException> { primary.getElevation(45.0, 6.0) }
             assertTrue(e.cause is CancellationException, "${e.cause}")
         }
@@ -106,5 +109,15 @@ class TileFailureTest {
             val dead = ElevationProvider(small.copy(tileUrlTemplate = "fallback://{z}/{x}/{y}")) { error("HTTP 502") }
             val primary = ElevationProvider(small) { error("HTTP 500") }.withFallback(dead)
             assertFailsWith<IllegalStateException> { primary.getElevation(45.0, 6.0) }
+        }
+
+    /** Audit AB53: the caller's own cancellation comes out as one, single point or batch. */
+    @Test
+    fun the_callers_cancellation_is_not_wrapped() =
+        runTest {
+            val stuck = ElevationProvider(small) { awaitCancellation() }
+            assertNull(withTimeoutOrNull(100) { stuck.getElevation(45.0, 6.0) })
+            assertNull(withTimeoutOrNull(100) { stuck.setElevations(listOf(LatLon(45.0, 6.0), LatLon(-10.0, 120.0))) })
+            assertNull(withTimeoutOrNull(100) { stuck.withFallback(fallback).setElevations(listOf(LatLon(45.0, 6.0))) })
         }
 }
