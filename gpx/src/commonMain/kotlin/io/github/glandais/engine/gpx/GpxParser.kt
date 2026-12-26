@@ -29,6 +29,9 @@ object GpxParser {
      * repair was attempted. Set [repairOnFailure] to false to see the original parse failure
      * verbatim, or call [GpxXmlRepair.repair] / [GpxXmlRepair.repairVerbose] explicitly beforehand
      * for diagnostics (which repairs were applied).
+     *
+     * A `<!DOCTYPE` with an internal subset is refused before the XML reader sees it: the entities
+     * it declares may expand without limit (a 2 kB file exhausted the memory), and no GPX needs one.
      */
     fun parse(
         xml: String,
@@ -50,6 +53,9 @@ object GpxParser {
         }
 
     private fun parseOnce(xml: String): GpxDocument {
+        require(!GpxXmlRepair.hasInternalDtdSubset(xml)) {
+            "Invalid GPX XML: a DOCTYPE with an internal subset (entity declarations) is not accepted"
+        }
         // Catches any Exception, not just XmlException: some backends (e.g. the kxml-based
         // Kotlin/JS reader on unambiguously non-XML input such as plain text) surface an
         // IllegalStateException instead. Our own IllegalArgumentException (missing/invalid

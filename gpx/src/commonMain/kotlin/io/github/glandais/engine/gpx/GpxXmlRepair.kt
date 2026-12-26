@@ -42,6 +42,43 @@ object GpxXmlRepair {
     /** Opening and closing delimiters of the spans [verbatimSpanEnd] copies untouched. */
     private val VERBATIM_SPANS = listOf("<![CDATA[" to "]]>", "<!--" to "-->", "<?" to "?>")
 
+    private const val DOCTYPE = "<!DOCTYPE"
+
+    /**
+     * Whether [xml] carries a `<!DOCTYPE` with an internal subset (`[ … ]`), the only place a GPX
+     * can declare entities of its own. A bare `<!DOCTYPE gpx>` declares nothing and answers `false`,
+     * as does the same text inside a comment or a CDATA section.
+     */
+    internal fun hasInternalDtdSubset(xml: String): Boolean {
+        // Nearly every file stops here, at the cost of one search.
+        if (xml.indexOf(DOCTYPE, ignoreCase = true) == -1) return false
+        var i = xml.indexOf('<')
+        while (i != -1) {
+            val verbatimEnd = verbatimSpanEnd(xml, i)
+            if (verbatimEnd == -1 && xml.startsWith(DOCTYPE, i, ignoreCase = true) && doctypeHasSubset(xml, i)) return true
+            i = xml.indexOf('<', if (verbatimEnd == -1) i + 1 else verbatimEnd)
+        }
+        return false
+    }
+
+    /** Whether a `[` comes before the closing `>` of the DOCTYPE at [start], quoted text aside. */
+    private fun doctypeHasSubset(
+        xml: String,
+        start: Int,
+    ): Boolean {
+        var quote: Char? = null
+        for (j in start until xml.length) {
+            val c = xml[j]
+            when {
+                quote != null -> if (c == quote) quote = null
+                c == '"' || c == '\'' -> quote = c
+                c == '[' -> return true
+                c == '>' -> return false
+            }
+        }
+        return false
+    }
+
     /** Max characters scanned between `&` and a candidate `;` before giving up on a reference. */
     private const val MAX_REFERENCE_BODY_LENGTH = 20
 
