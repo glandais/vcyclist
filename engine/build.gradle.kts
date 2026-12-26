@@ -233,6 +233,14 @@ tasks.named<Test>("jvmTest") {
             },
         ).withPropertyName("elevationBench")
         .withPathSensitivity(PathSensitivity.RELATIVE)
+    // The recorded traces: `ElevationGainMeasurementTest` reads the demo's, `FullPipelineSmokeTest`
+    // the `:gpx` test resources.
+    inputs
+        .files(
+            fileTree(rootProject.file("demo/public/gpx")) { include("*.gpx") },
+            fileTree(rootProject.file("gpx/src/commonTest/resources")),
+        ).withPropertyName("gpxFixtures")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 // The JVM `run` task that used to launch `EngineCli` is gone: task g18 removed that entry point

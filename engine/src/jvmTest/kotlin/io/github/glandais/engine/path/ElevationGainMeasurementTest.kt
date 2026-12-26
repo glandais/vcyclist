@@ -26,18 +26,19 @@ import kotlin.test.assertTrue
  * stream, which makes the `file` row a usable *proxy* reference — not a published figure.
  *
  * JVM-only by necessity: the fixtures live in the repository, and reading it from a test is not
- * portable. Skips silently when the directory is not found.
+ * portable. They are declared inputs of `jvmTest`, and a missing one **fails**: these loops used to
+ * run over whatever was found, nothing included, and report green.
  */
 class ElevationGainMeasurementTest {
-    private val gpxDir: File? =
-        generateSequence(File(".").absoluteFile) { it.parentFile }
-            .map { File(it, "demo/public/gpx") }
-            .firstOrNull { it.isDirectory }
+    // Relative to the `:engine` project directory, which is Gradle's working directory for tests.
+    private val gpxDir = File("../demo/public/gpx")
 
     private val fixtures =
         listOf("strava", "sports-tracker", "stelvio", "sample", "movescount", "amazfit", "garmin")
-            .mapNotNull { name -> gpxDir?.let { name to File(it, "$name.gpx") } }
-            .filter { it.second.exists() }
+            .map { name -> name to fixture(name) }
+
+    private fun fixture(name: String): File =
+        File(gpxDir, "$name.gpx").also { assertTrue(it.isFile, "fixture not found: ${it.absolutePath}") }
 
     private val enabled: Boolean =
         System.getenv("MEASURE") == "1" || System.getProperty("measure") == "true"
@@ -115,10 +116,6 @@ class ElevationGainMeasurementTest {
 
     @Test
     fun the_raw_preset_reproduces_the_historical_sum_on_every_fixture() {
-        if (gpxDir == null) {
-            println("[elevation-gain] skipped: no demo/public/gpx found")
-            return
-        }
         for ((name, file) in fixtures) {
             val out = enhanced(file)
             val raw = gain(profileOf(out, source = false), ElevationGainPreset.RAW)
@@ -129,7 +126,6 @@ class ElevationGainMeasurementTest {
 
     @Test
     fun a_wider_smoothing_window_never_reports_more_climbing() {
-        if (gpxDir == null) return
         for ((name, file) in fixtures) {
             var previous = Double.MAX_VALUE
             for (window in listOf(10.0, 50.0, 150.0, 300.0)) {
@@ -148,8 +144,7 @@ class ElevationGainMeasurementTest {
 
     @Test
     fun the_reported_figure_is_below_the_raw_sum_on_a_noisy_trace() {
-        val file = fixtures.firstOrNull { it.first == "strava" }?.second ?: return
-        val out = enhanced(file)
+        val out = enhanced(fixture("strava"))
         val source = profileOf(out, source = true)
         val raw = gain(source, ElevationGainPreset.RAW).gainM
         val dem = gain(source, ElevationGainPreset.DEM).gainM

@@ -17,8 +17,8 @@ import kotlin.test.assertTrue
  * real GPX with absolute 2024 timestamps. Before the fix this would OOM ; after the fix it
  * completes in a few seconds and produces a non-empty `Path`.
  *
- * The fixture lives in `:gpx`'s test resources rather than being duplicated here; if it cannot
- * be found the test is skipped rather than failed.
+ * The fixture lives in `:gpx`'s test resources rather than being duplicated here. It is a
+ * declared input of `jvmTest`, and the test fails if it is missing.
  */
 class FullPipelineSmokeTest {
     // Relative to the `:engine` project directory, which is Gradle's working directory for tests.
@@ -26,11 +26,7 @@ class FullPipelineSmokeTest {
 
     @Test
     fun full_pipeline_on_sample_gpx_does_not_oom() {
-        if (!sampleGpx.exists()) {
-            // Fixture not reachable from the test working directory ; skip silently.
-            println("[FullPipelineSmokeTest] Skipped : ${sampleGpx.absolutePath} not found")
-            return
-        }
+        assertTrue(sampleGpx.isFile, "fixture not found: ${sampleGpx.absolutePath}")
         val xml = sampleGpx.readText()
         val parsed = GpxParser.parse(xml)
         val inputPath = parsed.firstTrackAsPath()
