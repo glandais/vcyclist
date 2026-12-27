@@ -55,28 +55,41 @@ object GpxXmlRepair {
         var i = xml.indexOf('<')
         while (i != -1) {
             val verbatimEnd = verbatimSpanEnd(xml, i)
-            if (verbatimEnd == -1 && xml.startsWith(DOCTYPE, i, ignoreCase = true) && doctypeHasSubset(xml, i)) return true
-            i = xml.indexOf('<', if (verbatimEnd == -1) i + 1 else verbatimEnd)
+            val next =
+                when {
+                    verbatimEnd != -1 -> verbatimEnd
+                    xml.startsWith(DOCTYPE, i, ignoreCase = true) -> {
+                        val end = plainDoctypeEnd(xml, i)
+                        if (end == -1) return true
+                        end
+                    }
+                    else -> i + 1
+                }
+            i = xml.indexOf('<', next)
         }
         return false
     }
 
-    /** Whether a `[` comes before the closing `>` of the DOCTYPE at [start], quoted text aside. */
-    private fun doctypeHasSubset(
+    /**
+     * Just past the closing `>` of the DOCTYPE at [start], or `-1` when a `[` comes first, quoted text
+     * aside. `-1` too when it never closes: no reader can make sense of that one, and going on past
+     * it would scan the rest of the text again for each of the DOCTYPEs a hostile file repeats.
+     */
+    private fun plainDoctypeEnd(
         xml: String,
         start: Int,
-    ): Boolean {
+    ): Int {
         var quote: Char? = null
         for (j in start until xml.length) {
             val c = xml[j]
             when {
                 quote != null -> if (c == quote) quote = null
                 c == '"' || c == '\'' -> quote = c
-                c == '[' -> return true
-                c == '>' -> return false
+                c == '[' -> return -1
+                c == '>' -> return j + 1
             }
         }
-        return false
+        return -1
     }
 
     /** Max characters scanned between `&` and a candidate `;` before giving up on a reference. */
@@ -240,6 +253,8 @@ object GpxXmlRepair {
         val missing = LinkedHashSet<String>()
         // One entry per open element: the prefixes it declares, null for the usual none.
         val scopes = ArrayList<Set<String>?>()
+        // How many open elements declare each prefix: asking [scopes] would cost the depth each time.
+        val inScope = HashMap<String, Int>()
         var rootNameEnd = -1
         var i = xml.indexOf('<')
         while (i != -1) {
@@ -250,16 +265,19 @@ object GpxXmlRepair {
                     verbatimEnd != -1 -> verbatimEnd
                     next == '!' -> i + 1
                     next == '/' -> {
-                        scopes.removeLastOrNull()
+                        scopes.removeLastOrNull()?.forEach { inScope[it] = inScope.getValue(it) - 1 }
                         i + 1
                     }
                     else -> {
                         val tag = readStartTag(xml, i) ?: return null
                         if (rootNameEnd == -1) rootNameEnd = tag.nameEnd
                         for (prefix in tag.used) {
-                            if (prefix !in tag.declared.orEmpty() && scopes.none { it != null && prefix in it }) missing += prefix
+                            if (tag.declared?.contains(prefix) != true && (inScope[prefix] ?: 0) == 0) missing += prefix
                         }
-                        if (!tag.selfClosing) scopes += tag.declared
+                        if (!tag.selfClosing) {
+                            scopes += tag.declared
+                            tag.declared?.forEach { inScope[it] = (inScope[it] ?: 0) + 1 }
+                        }
                         tag.end
                     }
                 }
@@ -284,11 +302,11 @@ object GpxXmlRepair {
         start: Int,
     ): StartTag? {
         val nameEnd = nameEnd(xml, start + 1)
-        var used = emptyList<String>()
-        var declared: Set<String>? = null
+        val used = mutableListOf<String>()
+        var declared: MutableSet<String>? = null
 
         fun use(prefix: String?) {
-            if (prefix != null && prefix != "xml") used = used + prefix
+            if (prefix != null && prefix != "xml") used += prefix
         }
         use(prefixOf(xml, start + 1, nameEnd))
         var i = nameEnd
@@ -305,7 +323,11 @@ object GpxXmlRepair {
                 else -> {
                     val end = nameEnd(xml, i)
                     val prefix = prefixOf(xml, i, end)
-                    if (prefix == "xmlns") declared = declared.orEmpty() + xml.substring(i + "xmlns:".length, end) else use(prefix)
+                    if (prefix == "xmlns") {
+                        declared = (declared ?: mutableSetOf()).apply { add(xml.substring(i + "xmlns:".length, end)) }
+                    } else {
+                        use(prefix)
+                    }
                     i = end
                 }
             }

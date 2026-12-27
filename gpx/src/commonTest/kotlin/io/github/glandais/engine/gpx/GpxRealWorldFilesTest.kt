@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /** What real, slightly wrong GPX files must give: a usable document, or a refusal that says why. */
 class GpxRealWorldFilesTest {
@@ -166,6 +168,34 @@ class GpxRealWorldFilesTest {
         GpxParser.parse(result.xml, repairOnFailure = false)
     }
 
+    // --- hostile input ------------------------------------------------------------------
+    //
+    // Both scans run on what a stranger uploads. They were quadratic: minutes for a few megabytes.
+
+    @Test
+    fun prefixRepairIsLinearInTheNestingDepth() {
+        val depth = 100_000
+        val xml = "<gpx>" + "<p:a>".repeat(depth) + "</p:a>".repeat(depth) + "</gpx>"
+        val start = TimeSource.Monotonic.markNow()
+        assertEquals(1, GpxXmlRepair.repairVerbose(xml).repairs.size)
+        assertTrue(start.elapsedNow() < HOSTILE_LIMIT, "took ${start.elapsedNow()}")
+    }
+
+    @Test
+    fun prefixRepairIsLinearInTheNumberOfAttributes() {
+        val xml = "<gpx" + " p:a=''".repeat(100_000) + "/>"
+        val start = TimeSource.Monotonic.markNow()
+        assertEquals(1, GpxXmlRepair.repairVerbose(xml).repairs.size)
+        assertTrue(start.elapsedNow() < HOSTILE_LIMIT, "took ${start.elapsedNow()}")
+    }
+
+    @Test
+    fun unterminatedDoctypesAreRefusedAtOnce() {
+        val start = TimeSource.Monotonic.markNow()
+        assertTrue(GpxXmlRepair.hasInternalDtdSubset("<!DOCTYPE gpx ".repeat(100_000)))
+        assertTrue(start.elapsedNow() < HOSTILE_LIMIT, "took ${start.elapsedNow()}")
+    }
+
     // --- highway ------------------------------------------------------------------------
 
     @Test
@@ -176,5 +206,9 @@ class GpxRealWorldFilesTest {
         assertEquals("secondary", read.tracks[0].points[0].highway)
         assertEquals(6.0, read.firstTrackAsPath().roadWidth(0))
         assertTrue("highway" !in GpxWriter.write(doc, writeExtensions = false))
+    }
+
+    private companion object {
+        val HOSTILE_LIMIT = 2.seconds
     }
 }
