@@ -45,9 +45,9 @@ import io.github.glandais.engine.path.Path;
 import java.nio.file.Files;
 import java.util.concurrent.CompletableFuture;
 
-String xml = Files.readString(java.nio.file.Path.of("route.gpx"));
-// xml is a String, or better the byte[] of the file: not every GPX is UTF-8.
-Path input = GpxToPathJvm.firstTrackAsPath(GpxParserJvm.parse(xml));
+// The bytes rather than a String: not every GPX is UTF-8, and the parser works out the encoding.
+byte[] bytes = Files.readAllBytes(java.nio.file.Path.of("route.gpx"));
+Path input = GpxToPathJvm.firstTrackAsPath(GpxParserJvm.parse(bytes));
 
 // Physics only — nothing touches the network:
 Path enhanced = EnhancerJvm.enhanceCourseDefaultBlocking(input);
