@@ -498,8 +498,9 @@ class EnhanceRoutesTest {
 
     @Test
     fun `a crawling simulation resampled to 1 Hz is too-many-points`() =
-        apiTest(config = testConfig(maxSimulatedPoints = 5_000)) { client ->
-            val request = """{"options":{"computeOnePointPerSecond":true},"cyclist":{"maxSpeedKmH":0.1}}"""
+        // 1.1 km is about 600 densified points, and 2 000 s at 2 km/h, the slowest rider accepted.
+        apiTest(config = testConfig(maxSimulatedPoints = 1_500)) { client ->
+            val request = """{"options":{"computeOnePointPerSecond":true},"cyclist":{"maxSpeedKmH":2}}"""
             assertProblem(client.enhance(request, gpx = timedGpx(300)), HttpStatusCode.PayloadTooLarge, "too-many-points")
         }
 
