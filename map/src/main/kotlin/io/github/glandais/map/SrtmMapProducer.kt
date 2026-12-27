@@ -1,5 +1,6 @@
 package io.github.glandais.map
 
+import io.github.glandais.elevation.EarthConstants
 import io.github.glandais.elevation.ElevationProvider
 import io.github.glandais.elevation.LatLon
 import io.github.glandais.elevation.MathConstants
@@ -133,7 +134,8 @@ class SrtmMapProducer(
         val coordinates = ArrayList<LatLon>(cols * rows)
         for (row in 0 until rows) {
             val y = min(row * step, height - 1)
-            val lat = map.getLat(y)
+            // A frame that reaches the edge of the map is 3 m past the last latitude `:elevation` reads.
+            val lat = map.getLat(y).coerceIn(-EarthConstants.WEB_MERCATOR_MAX_LAT_TEST, EarthConstants.WEB_MERCATOR_MAX_LAT_TEST)
             for (col in 0 until cols) {
                 val x = min(col * step, width - 1)
                 coordinates.add(LatLon(lat, map.getLon(x)))
