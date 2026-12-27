@@ -9,7 +9,7 @@ import java.util.Properties
  * push, which would make the committed contract permanently stale. Bump it by hand when the
  * contract changes in a way a client can observe. The engine's own version is [engineVersion].
  */
-const val API_VERSION: String = "1.0.0"
+const val API_VERSION: String = "1.1.0"
 
 /** Build-time resource written by `:api:generateVersionProperties`. */
 internal const val VERSION_RESOURCE: String = "/vcyclist-api.properties"

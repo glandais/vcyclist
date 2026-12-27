@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: vcyclist API
-  version: 1.0.0
+  version: 1.1.0
   description: 'HTTP door of the vcyclist engine, a physics-based cycling simulator
     that turns GPS traces into physics-aware virtualized rides. Stateless: every request
     carries its own GPX. Errors are RFC 9457 `application/problem+json` documents.
