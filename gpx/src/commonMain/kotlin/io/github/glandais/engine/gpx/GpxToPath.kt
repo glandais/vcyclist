@@ -143,8 +143,7 @@ fun GpxTrack.toPath(): Path = pointsToPath(points, roadWidthM)
  * - an absent time is interpolated the same way, and continued at the mean pace of the timed part at
  *   the ends; `0` everywhere when fewer than two points have one (a one-point path keeps its own),
  * - heart rate / cadence / temperature / power copied through when present, **`NaN` when
- *   absent** — the backing array is zero-initialised, so an unwritten slot would be
- *   indistinguishable from a genuine `0` reading.
+ *   absent**, never `0`, which is a genuine reading.
  *
  * [Path.computeDerivedData] is invoked before returning so downstream consumers can
  * immediately read `totalDistance`, `bearing`, `speed`, etc.

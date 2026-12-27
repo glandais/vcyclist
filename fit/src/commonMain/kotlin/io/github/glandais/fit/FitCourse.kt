@@ -7,9 +7,8 @@ import kotlin.time.Instant
  *
  * This model exists so that the conversion work — reading a
  * [io.github.glandais.engine.path.Path], deriving lap totals, picking timestamps — is written
- * **once in commonMain** and tested on all three targets. Each [FitEncoder] `actual` is then a
- * mechanical translation into its own SDK's message objects, with no logic of its own to get
- * wrong twice.
+ * **once in commonMain** and tested on every target. [FitEncoder] is then a mechanical
+ * translation into the SDK's message objects.
  *
  * Building one of these from a `Path` is task g10 ; g08 only defines the shape.
  */
@@ -141,7 +140,7 @@ data class FitLap(
 
 /**
  * Subset of the FIT `Sport` enum that this port emits. The numeric [value] is the wire value
- * from the FIT profile, so both `actual` encoders can use it directly without a lookup table.
+ * from the FIT profile, usable without a lookup table.
  */
 enum class FitSport(
     val value: Int,

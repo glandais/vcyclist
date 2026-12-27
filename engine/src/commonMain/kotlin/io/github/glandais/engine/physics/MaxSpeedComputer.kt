@@ -26,7 +26,7 @@ import kotlin.math.sqrt
  *   (133 km/h, above `maxSpeedKmH`) but binding in the wet (84 km/h).
  * - **Braking** : kinematic `v₀ = √(v_f² + 2 × a_x × d)`, where `a_x` is what the **friction
  *   ellipse** leaves once cornering has taken its share — a rider at full lean has no braking
- *   left. Solved by fixed-point iteration, since the lateral demand depends on the speed being
+ *   left. Solved by bisection, since the lateral demand depends on the speed being
  *   solved for. See [computeBrakingLimit].
  * - **Last point** is set to `2 m/s` (sentinel speed at end-of-track).
  *

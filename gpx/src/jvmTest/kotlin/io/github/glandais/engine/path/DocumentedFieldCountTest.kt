@@ -113,6 +113,6 @@ class DocumentedFieldCountTest {
     }
 
     private companion object {
-        val SCANNED_MODULES = listOf("gpx", "elevation", "engine")
+        val SCANNED_MODULES = listOf("gpx", "elevation", "engine", "fit")
     }
 }

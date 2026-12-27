@@ -8,14 +8,12 @@ import kotlin.time.Instant
  *
  * FIT stores most quantities as scaled integers with its own epoch, and getting any of it wrong
  * produces a file that *imports successfully* and then shows nonsense — a ride in 1989, or a
- * position in the Gulf of Guinea. Centralising the conversions here means the JVM and JS
- * encoders cannot drift apart, and [FitUnitsTest] pins the values on all three targets.
+ * position in the Gulf of Guinea. The conversions live here, and `FitUnitsTest` pins the values on
+ * every target.
  *
- * **Not every constant is needed by every encoder.** The Java SDK's typed setters
- * (`setAltitude(Float)`, `setDistance(Float)`, `setSpeed(Float)`) already take real-world units
- * and apply scale and offset internally, so the JVM `actual` only calls [degreesToSemicircles].
- * The scales are still defined and tested here because the JavaScript SDK (task g09) works
- * closer to the wire, and because a reader of a FIT dump needs them to interpret raw fields.
+ * **[FitEncoder] does not need every constant.** The SDK's typed properties already take real-world
+ * units and apply scale and offset, so it only calls [degreesToSemicircles]. The scales are still
+ * defined and tested here because a reader of a FIT dump needs them to interpret raw fields.
  */
 object FitUnits {
     /**
