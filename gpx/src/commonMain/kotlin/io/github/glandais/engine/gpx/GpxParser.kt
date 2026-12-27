@@ -400,7 +400,9 @@ object GpxParser {
             val ev = reader.next()
             when (ev) {
                 EventType.START_ELEMENT -> {
-                    val ln = reader.localName
+                    // Chrome's DOM reader does not reject an undeclared prefix, which would have it
+                    // repaired: it leaves the prefix in the name.
+                    val ln = reader.localName.substringAfterLast(':')
                     when (ln.lowercase()) {
                         "power" -> {
                             readNumeric(reader)?.let { ext.powerW = ext.powerW ?: it }
